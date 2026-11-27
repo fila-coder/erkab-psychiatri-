@@ -5,6 +5,7 @@ import { getSecondaryAuth } from '../lib/firebase';
 import {
   appointmentsRepo,
   auditRepo,
+  availabilityRepo,
   patientsRepo,
   therapistsRepo,
   usersRepo,
@@ -12,6 +13,7 @@ import {
 import type {
   AppUser,
   Appointment,
+  AvailabilitySlot,
   PatientProfile,
   PsychiatristProfile,
 } from '../lib/types';
@@ -43,6 +45,11 @@ export function AdminPage() {
   } | null>(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [detailsError, setDetailsError] = useState('');
+  const [sessions, setSessions] = useState<Appointment[]>([]);
+  const [slots, setSlots] = useState<AvailabilitySlot[]>([]);
+  const [sessionsError, setSessionsError] = useState('');
+  const [payMethod, setPayMethod] = useState<Record<string, 'CHAPA' | 'EXTERNAL'>>({});
+  const [confirmBusy, setConfirmBusy] = useState<string | null>(null);
 
   // Read-only detail view for one user: account info for everyone,
   // plus the intake answers for a client, the application for a
@@ -76,6 +83,7 @@ export function AdminPage() {
   const load = useCallback(async () => {
     setLoading(true);
     setError('');
+    setSessionsError('');
     try {
       const [a, u] = await Promise.all([
         therapistsRepo.listApplications(),
@@ -87,6 +95,22 @@ export function AdminPage() {
       setError(err instanceof Error ? err.message : 'Could not load the admin portal.');
     } finally {
       setLoading(false);
+    }
+    // Sessions and slots load separately: if they fail, the rest of
+    // the admin page still works and the section shows its own error.
+    const [s, sl] = await Promise.allSettled([
+      appointmentsRepo.listAll(),
+      availabilityRepo.listAll(),
+    ]);
+    if (s.status === 'fulfilled') {
+      setSessions(s.value);
+    } else {
+      setSessionsError('Could not load the sessions list.');
+    }
+    if (sl.status === 'fulfilled') {
+      setSlots(sl.value);
+    } else {
+      setSessionsError('Could not load the sessions list.');
     }
   }, []);
 
@@ -278,6 +302,87 @@ export function AdminPage() {
     }
   }
 
+  // Mark a booking paid after verifying the payment arrived, whether
+  // through Chapa or outside the platform. The admin's confirmation
+  // is what marks it paid.
+  async function confirmPayment(a: Appointment) {
+    if (!user) return;
+    const method = payMethod[a.id] ?? 'CHAPA';
+    setConfirmBusy(a.id);
+    setError('');
+    setInfo('');
+    try {
+      await appointmentsRepo.confirmPayment(a.id, method, user.uid);
+      await auditRepo.append({
+        actorId: user.uid,
+        action: 'payment.CONFIRMED',
+        targetType: 'appointment',
+        targetId: a.id,
+        reason:
+          method === 'CHAPA'
+            ? 'Payment confirmed by admin (Chapa)'
+            : 'Payment confirmed by admin (outside platform)',
+      });
+      setInfo(
+        `Payment confirmed for the session on ${new Date(a.startAt).toLocaleString()}.`
+      );
+      await load();
+      if (selected) {
+        await viewDetails(selected);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not confirm this payment.');
+    } finally {
+      setConfirmBusy(null);
+    }
+  }
+
+  function userName(uid: string): string {
+    return users.find((x) => x.uid === uid)?.displayName ?? 'Unknown user';
+  }
+
+  function priceLabel(a: Appointment): string {
+    if (!a.priceSnapshot) return '—';
+    if (a.priceSnapshot.amount === 0) return 'Free';
+    return `${a.priceSnapshot.amount} ${a.priceSnapshot.currency}`;
+  }
+
+  function paymentCell(a: Appointment) {
+    if (a.paymentStatus === 'PAID') {
+      return (
+        <span className="pill pill-green">
+          Paid — {a.paymentMethod === 'EXTERNAL' ? 'Outside platform' : 'Chapa'}
+        </span>
+      );
+    }
+    return (
+      <div className="row">
+        <span className="muted">No payment</span>
+        <select
+          aria-label="Payment method"
+          className="inline-select"
+          value={payMethod[a.id] ?? 'CHAPA'}
+          onChange={(e) =>
+            setPayMethod((m) => ({
+              ...m,
+              [a.id]: e.target.value as 'CHAPA' | 'EXTERNAL',
+            }))
+          }
+        >
+          <option value="CHAPA">Chapa</option>
+          <option value="EXTERNAL">Outside platform</option>
+        </select>
+        <Button
+          size="sm"
+          disabled={confirmBusy === a.id}
+          onClick={() => void confirmPayment(a)}
+        >
+          {confirmBusy === a.id ? 'Confirming…' : 'Confirm payment'}
+        </Button>
+      </div>
+    );
+  }
+
   const selectedApp = selected
     ? apps.find((a) => a.uid === selected.uid)
     : undefined;
@@ -374,6 +479,93 @@ export function AdminPage() {
                 </Button>
               </div>
             </form>
+          </div>
+
+          <div className="card">
+            <h2>All sessions ({sessions.length})</h2>
+            <p className="muted">
+              Every booking, newest first — which client booked with
+              which therapist, the booking status, and whether the
+              payment is confirmed.
+            </p>
+            {sessionsError ? (
+              <p className="error" role="alert">
+                {sessionsError}
+              </p>
+            ) : sessions.length === 0 ? (
+              <p className="muted">No sessions yet.</p>
+            ) : (
+              <div className="table-wrap">
+                <table className="data">
+                  <thead>
+                    <tr>
+                      <th>When</th>
+                      <th>Client</th>
+                      <th>Therapist</th>
+                      <th>Price</th>
+                      <th>Status</th>
+                      <th>Payment</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sessions.map((a) => (
+                      <tr key={a.id}>
+                        <td>{new Date(a.startAt).toLocaleString()}</td>
+                        <td>{userName(a.patientId)}</td>
+                        <td>{userName(a.providerId)}</td>
+                        <td>{priceLabel(a)}</td>
+                        <td>
+                          <span className={statusPill(a.status)}>
+                            {a.status}
+                          </span>
+                        </td>
+                        <td>{paymentCell(a)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          <div className="card">
+            <h2>All slots ({slots.length})</h2>
+            <p className="muted">
+              Every published time slot, with the therapist who published
+              it and whether it is still open.
+            </p>
+            {sessionsError ? (
+              <p className="error" role="alert">
+                {sessionsError}
+              </p>
+            ) : slots.length === 0 ? (
+              <p className="muted">No slots published yet.</p>
+            ) : (
+              <div className="table-wrap">
+                <table className="data">
+                  <thead>
+                    <tr>
+                      <th>Therapist</th>
+                      <th>When</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {slots.map((s) => (
+                      <tr key={s.id}>
+                        <td>{userName(s.providerId)}</td>
+                        <td>{new Date(s.startAt).toLocaleString()}</td>
+                        <td>
+                          <span className={statusPill(s.status)}>
+                            {s.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
 
           <div className="card">
@@ -621,6 +813,7 @@ export function AdminPage() {
                                 : 'Client'}
                             </th>
                             <th>Status</th>
+                            <th>Payment</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -645,6 +838,7 @@ export function AdminPage() {
                                     {a.status}
                                   </span>
                                 </td>
+                                <td>{paymentCell(a)}</td>
                               </tr>
                             );
                           })}

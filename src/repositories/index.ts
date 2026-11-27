@@ -143,6 +143,15 @@ export const therapistsRepo = {
 };
 
 export const availabilityRepo = {
+  // All slots, for the admin overview. Unfiltered list: allowed only
+  // for an admin (isAdmin() in the read rule), same pattern as
+  // usersRepo.list().
+  async listAll(): Promise<AvailabilitySlot[]> {
+    const docs = await restList<AvailabilitySlot>('availability');
+    return docs
+      .map((d) => d as AvailabilitySlot)
+      .sort((a, b) => a.startAt.localeCompare(b.startAt));
+  },
   async listOpenByProvider(providerId: string): Promise<AvailabilitySlot[]> {
     const docs = await restList<AvailabilitySlot>('availability');
     return docs
@@ -200,6 +209,15 @@ export const availabilityRepo = {
 };
 
 export const appointmentsRepo = {
+  // All appointments, for the admin overview. Unfiltered list: allowed
+  // only for an admin (isAdmin() in the read rule), same pattern as
+  // usersRepo.list(). Newest first.
+  async listAll(): Promise<Appointment[]> {
+    const docs = await restList<Appointment>('appointments');
+    return docs
+      .map((d) => d as Appointment)
+      .sort((a, b) => b.startAt.localeCompare(a.startAt));
+  },
   async listByPatient(patientId: string): Promise<Appointment[]> {
     // Filtered server-side: an unfiltered list of ALL appointments is
     // denied by the owner-only read rule (403), even when empty.
@@ -238,6 +256,28 @@ export const appointmentsRepo = {
     await restSet(`appointments/${id}`, {
       ...rest,
       status,
+      updatedAt: nowIso(),
+    });
+  },
+  // Admin-only: mark a booking paid after verifying the payment,
+  // whether it arrived through Chapa or outside the platform. The
+  // rules allow an admin to update appointments without a status
+  // constraint, so no rules change is needed for this.
+  async confirmPayment(
+    id: string,
+    method: 'CHAPA' | 'EXTERNAL',
+    adminUid: string
+  ): Promise<void> {
+    const existing = await restGet<Appointment>(`appointments/${id}`);
+    if (!existing) throw new Error('Appointment not found.');
+    const { id: _id, ...rest } = existing;
+    void _id;
+    await restSet(`appointments/${id}`, {
+      ...rest,
+      paymentStatus: 'PAID',
+      paymentMethod: method,
+      paymentConfirmedAt: nowIso(),
+      paymentConfirmedBy: adminUid,
       updatedAt: nowIso(),
     });
   },

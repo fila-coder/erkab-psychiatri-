@@ -68,6 +68,13 @@ export interface Appointment {
   status: 'REQUESTED' | 'CONFIRMED' | 'CANCELLED';
   availabilitySlotId: string;
   priceSnapshot?: { amount: number; currency: string } | null;
+  // Payment is admin-confirmed: 'No payment' until an admin confirms
+  // the client paid, whether through Chapa or outside the platform.
+  // Older appointments have no payment fields and read as unpaid.
+  paymentStatus?: 'UNPAID' | 'PAID';
+  paymentMethod?: 'CHAPA' | 'EXTERNAL';
+  paymentConfirmedAt?: string;
+  paymentConfirmedBy?: string;
   createdAt: string;
   updatedAt: string;
 }

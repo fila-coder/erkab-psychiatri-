@@ -749,6 +749,22 @@ main.page {
   resize: vertical;
 }
 
+.inline-select {
+  font: inherit;
+  padding: 8px 10px;
+  border: 1px solid #d5cfc4;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  max-width: 170px;
+}
+
+.inline-select:focus {
+  outline: none;
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.18);
+}
+
 .form fieldset {
   border: 1px solid var(--line);
   border-radius: 12px;
