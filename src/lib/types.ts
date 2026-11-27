@@ -88,6 +88,17 @@ export interface SupportTicket {
   createdAt: string;
 }
 
+// What the client sees as the session price: a zero amount is a
+// free session, never a missing price. A missing price is said
+// plainly instead of guessed.
+export function formatPrice(
+  price?: { amount: number; currency: string } | null
+): string {
+  if (!price) return 'Price not set';
+  if (price.amount === 0) return 'Free';
+  return `${price.currency} ${price.amount}`;
+}
+
 export const REASONS = [
   'Anxiety',
   'Depression',

@@ -14,7 +14,7 @@ import type {
   PatientProfile,
   PsychiatristProfile,
 } from '../lib/types';
-import { JURISDICTIONS, LANGUAGES, REASONS } from '../lib/types';
+import { JURISDICTIONS, LANGUAGES, REASONS, formatPrice } from '../lib/types';
 import { Button } from '../components/Button';
 
 function initials(name: string): string {
@@ -332,6 +332,9 @@ export function PatientPage() {
                     — {new Date(s.startAt).toLocaleString()} to{' '}
                     {new Date(s.endAt).toLocaleTimeString()}
                   </span>
+                  <span className="therapist-price">
+                    {formatPrice(providers[s.providerId]?.price)}
+                  </span>
                   <Button
                     size="sm"
                     disabled={booking === s.id}
@@ -356,6 +359,8 @@ export function PatientPage() {
                     <br />
                     {new Date(a.startAt).toLocaleString()}{' '}
                     <span className={statusPill(a.status)}>{a.status}</span>
+                    <br />
+                    <span className="muted">Price: {formatPrice(a.priceSnapshot)}</span>
                   </p>
                   {a.status === 'CONFIRMED' && (
                     <p>

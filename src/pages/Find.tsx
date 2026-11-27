@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { therapistsRepo } from '../repositories';
 import type { PsychiatristProfile } from '../lib/types';
+import { formatPrice } from '../lib/types';
 import { Button } from '../components/Button';
 import { ErkabSeal } from '../components/Seal';
 
@@ -137,9 +138,7 @@ export function FindPage() {
               </p>
               <div className="therapist-foot">
                 <span className="therapist-price">
-                  {p.price?.amount
-                    ? `${p.price.currency} ${p.price.amount}`
-                    : 'Price on booking'}
+                  {formatPrice(p.price)}
                 </span>
                 <Link
                   to="/auth/sign-up"
