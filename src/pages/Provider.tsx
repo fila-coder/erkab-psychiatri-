@@ -191,7 +191,10 @@ export function ProviderPage() {
     try {
       await appointmentsRepo.updateStatus(a.id, status);
       if (status === 'CANCELLED' && a.availabilitySlotId) {
-        await availabilityRepo.setStatus(a.availabilitySlotId, 'open', null);
+        // Release the slot only if it still belongs to this
+        // appointment — `release` no-ops when the slot has since been
+        // booked by another appointment.
+        await availabilityRepo.release(a.availabilitySlotId, a.id);
       }
       await load();
     } catch (err) {

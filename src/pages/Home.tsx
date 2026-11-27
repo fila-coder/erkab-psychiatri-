@@ -152,21 +152,6 @@ export function HomePage() {
           </div>
         </section>
 
-        <section className="cta-quiet">
-          <h2 className="section-title">Are you a therapist?</h2>
-          <p>
-            Apply to join Erkab. You will complete an application with
-            your professional details, and our team reviews it before
-            you can be listed for public booking.
-          </p>
-          <Link
-            to="/auth/sign-up?role=therapist"
-            className="btn btn-gold btn-lg"
-          >
-            Apply to join
-          </Link>
-        </section>
-
         <p className="muted contact-line">
           Questions? Contact us at{' '}
           <a href="mailto:filimongselassie@gmail.com">

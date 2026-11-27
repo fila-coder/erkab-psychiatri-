@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+
 export function FaqPage() {
   return (
     <main className="page container narrow prose-page">
@@ -51,9 +53,12 @@ export function FaqPage() {
 
       <h2>I am a therapist. How do I join?</h2>
       <p>
-        Sign up and choose &quot;I am a therapist&quot;, then complete
-        your application in the provider portal. An admin reviews it
-        before you can be listed.
+        Therapists join by invitation. An Erkab admin sets up your
+        account and gives you your sign-in details. After you sign in,
+        complete your application in the provider portal — an admin
+        reviews it before you can be listed for public booking. To ask
+        about joining, contact us through the{' '}
+        <Link to="/contact">contact page</Link>.
       </p>
     </main>
   );

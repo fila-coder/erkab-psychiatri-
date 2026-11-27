@@ -2142,7 +2142,7 @@ main.page.home-first-light {
     padding: 0 20px;
   }
 
-  .site-header--over-hero .nav-link {
+  .site-header--over-hero .nav-link:not(.nav-link--keep) {
     display: none;
   }
 

@@ -28,6 +28,14 @@ export const usersRepo = {
     void _id;
     return rest as AppUser;
   },
+  // Create a profile doc for any uid. Callers must be authorised: a
+  // user creating their own doc at sign-up, or an admin creating a
+  // therapist doc from the admin page (enforced by firestore.rules).
+  async create(profile: AppUser): Promise<void> {
+    await restSet(`users/${profile.uid}`, {
+      ...(profile as unknown as Record<string, unknown>),
+    });
+  },
   async list(): Promise<AppUser[]> {
     const docs = await restList<AppUser>('users');
     return docs.map((d) => {
@@ -168,6 +176,24 @@ export const availabilityRepo = {
       ...rest,
       status,
       appointmentId,
+      updatedAt: nowIso(),
+    });
+  },
+  // Release a slot back to open after its appointment was cancelled —
+  // but only when the slot still belongs to THAT appointment. A slot
+  // may since have been booked by another appointment (for example
+  // after a failed booking left a dangling request); releasing it then
+  // would wrongly free a live booking, so leave it alone instead.
+  async release(slotId: string, appointmentId: string): Promise<void> {
+    const slot = await restGet<AvailabilitySlot>(`availability/${slotId}`);
+    if (!slot) return;
+    if (slot.appointmentId !== appointmentId) return;
+    const { id: _id, ...rest } = slot;
+    void _id;
+    await restSet(`availability/${slotId}`, {
+      ...rest,
+      status: 'open',
+      appointmentId: null,
       updatedAt: nowIso(),
     });
   },

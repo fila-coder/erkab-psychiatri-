@@ -1,5 +1,6 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import type { ReactNode } from 'react';
+import { useEffect } from 'react';
 import { useAuth } from './lib/auth';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
@@ -65,8 +66,34 @@ function AccountRedirect() {
   return <Navigate to={to} replace />;
 }
 
+const PAGE_TITLES: Record<string, string> = {
+  '/': 'Erkab Therapy — Verified Therapists, Video Consultations',
+  '/find': 'Find a therapist | Erkab Therapy',
+  '/about': 'About | Erkab Therapy',
+  '/faq': 'Questions | Erkab Therapy',
+  '/terms': 'Terms of service | Erkab Therapy',
+  '/privacy': 'Privacy notice | Erkab Therapy',
+  '/cancellation-policy': 'Cancellation policy | Erkab Therapy',
+  '/emergency': 'Emergency help | Erkab Therapy',
+  '/contact': 'Contact | Erkab Therapy',
+  '/auth/sign-in': 'Sign in | Erkab Therapy',
+  '/auth/sign-up': 'Create account | Erkab Therapy',
+};
+
+// Each route gets its own browser-tab title, so search results and
+// shared links name the page instead of every page sharing one title.
+function usePageTitle() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    document.title =
+      PAGE_TITLES[pathname] ||
+      'Erkab Therapy — Verified Therapists, Video Consultations';
+  }, [pathname]);
+}
+
 export default function App() {
   const { configError } = useAuth();
+  usePageTitle();
   return (
     <>
       <Header />

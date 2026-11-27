@@ -1,21 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import { Button } from '../components/Button';
 
 export function SignUpPage() {
   const { user, loading: authLoading, signUp } = useAuth();
   const navigate = useNavigate();
-  const [params] = useSearchParams();
-  // ?role=therapist pre-selects the therapist role; the old
-  // ?role=psychiatrist value is still accepted for old links.
-  const roleParam = params.get('role');
-  const initialRole =
-    roleParam === 'therapist' || roleParam === 'psychiatrist'
-      ? 'PSYCHIATRIST'
-      : 'PATIENT';
 
-  const [role, setRole] = useState<'PATIENT' | 'PSYCHIATRIST'>(initialRole);
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -46,7 +37,7 @@ export function SignUpPage() {
     }
     setLoading(true);
     try {
-      await signUp(email.trim(), password, displayName.trim(), role);
+      await signUp(email.trim(), password, displayName.trim(), 'PATIENT');
       // Do NOT navigate here — the useEffect above navigates once the
       // user state (with the real role) is set.
     } catch (err) {
@@ -73,36 +64,8 @@ export function SignUpPage() {
         <h1>Join Erkab</h1>
         <p className="muted">
           Book verified therapists for secure video consultations.
+          Accounts on this page are for clients.
         </p>
-
-        <div className="role-grid">
-          <button
-            type="button"
-            className={`role-card${role === 'PATIENT' ? ' selected' : ''}`}
-            aria-pressed={role === 'PATIENT'}
-            onClick={() => setRole('PATIENT')}
-          >
-            <strong>I am a client</strong>
-            <span>Book therapy sessions with a verified therapist</span>
-          </button>
-          <button
-            type="button"
-            className={`role-card${role === 'PSYCHIATRIST' ? ' selected' : ''}`}
-            aria-pressed={role === 'PSYCHIATRIST'}
-            onClick={() => setRole('PSYCHIATRIST')}
-          >
-            <strong>I am a therapist</strong>
-            <span>Apply to join Erkab and be listed for booking</span>
-          </button>
-        </div>
-
-        {role === 'PSYCHIATRIST' && (
-          <p className="muted">
-            Therapists apply to join Erkab. After signing up you will
-            complete your application; an admin reviews it before you can
-            be listed for public booking.
-          </p>
-        )}
 
         <form onSubmit={(e) => void onSubmit(e)} className="form">
           <label>

@@ -9,7 +9,7 @@ export function AboutPage() {
       </p>
       <h2>How verification works</h2>
       <p>
-        Every therapist who applies to Erkab completes an application
+        Every therapist completes an application
         with their professional name, bio, specialties, languages,
         jurisdictions, session length, price and cancellation policy. Our
         team checks their identity, licence, qualification and interview

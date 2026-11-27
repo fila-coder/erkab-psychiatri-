@@ -52,6 +52,15 @@ export function Header() {
             <Link to="/about" className="nav-link">
               Stories
             </Link>
+            {user ? (
+              <Link to={portal} className="nav-link nav-link--keep">
+                My account
+              </Link>
+            ) : (
+              <Link to="/auth/sign-in" className="nav-link nav-link--keep">
+                Sign in
+              </Link>
+            )}
             <Link to="/find" className="nav-cta">
               Book a session
             </Link>

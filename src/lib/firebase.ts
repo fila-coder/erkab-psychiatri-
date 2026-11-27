@@ -45,3 +45,24 @@ export function requireAuth(): Auth {
   }
   return auth;
 }
+
+// A second Auth instance on a separate Firebase app, used ONLY for
+// creating therapist sign-in accounts from the admin page. Creating a
+// user with the main Auth instance would sign the admin out and sign
+// the new user in; the secondary instance keeps the admin's session
+// untouched. It is signed out immediately after each creation.
+let secondaryAuth: Auth | null = null;
+
+export function getSecondaryAuth(): Auth {
+  if (!isFirebaseConfigured) {
+    throw new Error(
+      'Firebase Auth is not configured. Set the VITE_FIREBASE_* env vars.'
+    );
+  }
+  if (secondaryAuth) return secondaryAuth;
+  const name = 'erkab-account-create';
+  const existing = getApps().find((a) => a.name === name);
+  const secondaryApp = existing ?? initializeApp(config, name);
+  secondaryAuth = getAuth(secondaryApp);
+  return secondaryAuth;
+}

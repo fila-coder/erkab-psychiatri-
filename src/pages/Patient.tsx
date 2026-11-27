@@ -136,11 +136,24 @@ export function PatientPage() {
 
   async function book(slot: AvailabilitySlot) {
     if (!user) return;
+    // Never request the same slot twice: a live request or booking for
+    // this slot already exists.
+    if (
+      appointments.some(
+        (a) =>
+          a.availabilitySlotId === slot.id &&
+          (a.status === 'REQUESTED' || a.status === 'CONFIRMED')
+      )
+    ) {
+      setError('You already have a request for this slot.');
+      return;
+    }
     setBooking(slot.id);
     setError('');
+    let appointmentId: string | null = null;
     try {
       const provider = providers[slot.providerId];
-      const appointmentId = await appointmentsRepo.create({
+      appointmentId = await appointmentsRepo.create({
         patientId: user.uid,
         providerId: slot.providerId,
         startAt: slot.startAt,
@@ -155,6 +168,17 @@ export function PatientPage() {
       await availabilityRepo.setStatus(slot.id, 'booked', appointmentId);
       await load();
     } catch (err) {
+      // Booking is two writes: if marking the slot failed, undo the
+      // appointment we just created so no dangling request is left
+      // behind. Cancelling is allowed for the patient who owns it.
+      if (appointmentId) {
+        try {
+          await appointmentsRepo.updateStatus(appointmentId, 'CANCELLED');
+        } catch {
+          // Best effort only — the original booking error is what
+          // the user needs to see.
+        }
+      }
       setError(err instanceof Error ? err.message : 'Could not book this slot.');
     } finally {
       setBooking(null);
@@ -166,7 +190,10 @@ export function PatientPage() {
     try {
       await appointmentsRepo.updateStatus(appt.id, 'CANCELLED');
       if (appt.availabilitySlotId) {
-        await availabilityRepo.setStatus(appt.availabilitySlotId, 'open', null);
+        // Release the slot only if it still belongs to this
+        // appointment — `release` no-ops when the slot has since been
+        // booked by another appointment.
+        await availabilityRepo.release(appt.availabilitySlotId, appt.id);
       }
       await load();
     } catch (err) {

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useAuth } from '../lib/auth';
+import { createUserWithEmailAndPassword, signOut } from 'firebase/auth';
+import { friendlyAuthError, useAuth } from '../lib/auth';
+import { getSecondaryAuth } from '../lib/firebase';
 import {
   auditRepo,
   therapistsRepo,
@@ -23,6 +25,10 @@ export function AdminPage() {
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
+  const [tName, setTName] = useState('');
+  const [tEmail, setTEmail] = useState('');
+  const [tPassword, setTPassword] = useState('');
+  const [adding, setAdding] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -116,6 +122,90 @@ export function AdminPage() {
     }
   }
 
+  function generatePassword() {
+    const alphabet = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789';
+    const bytes = new Uint8Array(12);
+    crypto.getRandomValues(bytes);
+    setTPassword(
+      Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('')
+    );
+  }
+
+  // Create a therapist's sign-in account from this page — no Firebase
+  // Console needed. The sign-in is created on a secondary Auth
+  // instance so the admin stays signed in, then the therapist's
+  // profile doc is written with the admin's own session.
+  async function addTherapist(e: React.FormEvent) {
+    e.preventDefault();
+    if (!user) return;
+    const name = tName.trim();
+    const email = tEmail.trim().toLowerCase();
+    setError('');
+    setInfo('');
+    if (!name || !email || tPassword.length < 8) {
+      setError(
+        'Enter the therapist’s full name, email and a password of at least 8 characters.'
+      );
+      return;
+    }
+    setAdding(true);
+    let uid: string | null = null;
+    try {
+      const secondary = getSecondaryAuth();
+      const cred = await createUserWithEmailAndPassword(
+        secondary,
+        email,
+        tPassword
+      );
+      uid = cred.user.uid;
+      try {
+        await signOut(secondary);
+      } catch {
+        /* non-fatal — the admin session is untouched */
+      }
+      const t = new Date().toISOString();
+      const profile: AppUser = {
+        uid,
+        email,
+        displayName: name,
+        role: 'PSYCHIATRIST',
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        status: 'active',
+        createdAt: t,
+        updatedAt: t,
+      };
+      await usersRepo.create(profile);
+      await auditRepo.append({
+        actorId: user.uid,
+        action: 'therapist.CREATED',
+        targetType: 'therapist',
+        targetId: uid,
+        reason: 'Therapist account created by admin',
+      });
+      setInfo(
+        `Therapist account created for ${name} (${email}). Share these sign-in details with them — email: ${email}, password: ${tPassword}. After they sign in, they complete their application, and you verify and approve it below.`
+      );
+      setTName('');
+      setTEmail('');
+      setTPassword('');
+      await load();
+    } catch (err) {
+      if (uid) {
+        setError(
+          `The sign-in account for ${email} was created, but the therapist profile could not be saved (${err instanceof Error ? err.message : 'unknown error'}). Publish the updated firestore.rules first, then delete this sign-in in the Firebase Console and try again.`
+        );
+      } else if (
+        (err as { code?: string }).code === 'auth/email-already-in-use'
+      ) {
+        setError('An account with this email already exists.');
+      } else {
+        setError(friendlyAuthError(err));
+      }
+    } finally {
+      setAdding(false);
+    }
+  }
+
   async function reject(app: PsychiatristProfile) {
     if (!user) return;
     setBusy(app.uid);
@@ -180,6 +270,57 @@ export function AdminPage() {
               <div className="stat-label">Users</div>
               <div className="stat-value">{users.length}</div>
             </div>
+          </div>
+
+          <div className="card">
+            <h2>Add a therapist</h2>
+            <p className="muted">
+              Create a therapist&rsquo;s sign-in here — no Firebase
+              Console needed. Give the email and password to the
+              therapist. After they sign in, they complete their
+              application, and you verify and approve it below.
+            </p>
+            <form onSubmit={(e) => void addTherapist(e)} className="form">
+              <label>
+                Full name
+                <input
+                  type="text"
+                  required
+                  autoComplete="off"
+                  value={tName}
+                  onChange={(e) => setTName(e.target.value)}
+                />
+              </label>
+              <label>
+                Email
+                <input
+                  type="email"
+                  required
+                  autoComplete="off"
+                  value={tEmail}
+                  onChange={(e) => setTEmail(e.target.value)}
+                />
+              </label>
+              <label>
+                Password (min. 8 characters)
+                <input
+                  type="password"
+                  required
+                  minLength={8}
+                  autoComplete="new-password"
+                  value={tPassword}
+                  onChange={(e) => setTPassword(e.target.value)}
+                />
+              </label>
+              <div className="row">
+                <Button type="button" variant="soft" onClick={generatePassword}>
+                  Generate password
+                </Button>
+                <Button type="submit" disabled={adding}>
+                  {adding ? 'Creating…' : 'Add therapist'}
+                </Button>
+              </div>
+            </form>
           </div>
 
           <div className="card">
