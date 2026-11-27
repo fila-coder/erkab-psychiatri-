@@ -3,11 +3,18 @@ import { createUserWithEmailAndPassword, signOut } from 'firebase/auth';
 import { friendlyAuthError, useAuth } from '../lib/auth';
 import { getSecondaryAuth } from '../lib/firebase';
 import {
+  appointmentsRepo,
   auditRepo,
+  patientsRepo,
   therapistsRepo,
   usersRepo,
 } from '../repositories';
-import type { AppUser, PsychiatristProfile } from '../lib/types';
+import type {
+  AppUser,
+  Appointment,
+  PatientProfile,
+  PsychiatristProfile,
+} from '../lib/types';
 import { Button } from '../components/Button';
 
 function statusPill(status: string): string {
@@ -29,6 +36,42 @@ export function AdminPage() {
   const [tEmail, setTEmail] = useState('');
   const [tPassword, setTPassword] = useState('');
   const [adding, setAdding] = useState(false);
+  const [selected, setSelected] = useState<AppUser | null>(null);
+  const [details, setDetails] = useState<{
+    intake: PatientProfile | null;
+    appointments: Appointment[];
+  } | null>(null);
+  const [detailsLoading, setDetailsLoading] = useState(false);
+  const [detailsError, setDetailsError] = useState('');
+
+  // Read-only detail view for one user: account info for everyone,
+  // plus the intake answers for a client, the application for a
+  // therapist, and that person's appointments. The firestore.rules
+  // already let an admin read all three collections, so no rule
+  // change is needed for this.
+  async function viewDetails(u: AppUser) {
+    setSelected(u);
+    setDetails(null);
+    setDetailsError('');
+    setDetailsLoading(true);
+    try {
+      const [intake, appointments] = await Promise.all([
+        u.role === 'PATIENT' ? patientsRepo.get(u.uid) : Promise.resolve(null),
+        u.role === 'PATIENT'
+          ? appointmentsRepo.listByPatient(u.uid)
+          : u.role === 'PSYCHIATRIST'
+            ? appointmentsRepo.listByProvider(u.uid)
+            : Promise.resolve([] as Appointment[]),
+      ]);
+      setDetails({ intake, appointments });
+    } catch (err) {
+      setDetailsError(
+        err instanceof Error ? err.message : 'Could not load this user’s details.'
+      );
+    } finally {
+      setDetailsLoading(false);
+    }
+  }
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -235,6 +278,16 @@ export function AdminPage() {
     }
   }
 
+  const selectedApp = selected
+    ? apps.find((a) => a.uid === selected.uid)
+    : undefined;
+  const selectedRoleLabel =
+    selected?.role === 'PATIENT'
+      ? 'Client'
+      : selected?.role === 'PSYCHIATRIST'
+        ? 'Therapist'
+        : 'Admin';
+
   return (
     <main className="page container">
       <p className="eyebrow">Admin portal</p>
@@ -412,6 +465,198 @@ export function AdminPage() {
             </p>
           </div>
 
+          {selected && (
+            <div className="card">
+              <div className="row" style={{ justifyContent: 'space-between' }}>
+                <h2>Details — {selected.displayName}</h2>
+                <Button
+                  size="sm"
+                  variant="soft"
+                  onClick={() => setSelected(null)}
+                >
+                  Close
+                </Button>
+              </div>
+              <dl className="detail-list">
+                <dt>Email</dt>
+                <dd>{selected.email}</dd>
+                <dt>Role</dt>
+                <dd>{selectedRoleLabel}</dd>
+                <dt>Status</dt>
+                <dd>
+                  <span className={statusPill(selected.status)}>
+                    {selected.status}
+                  </span>
+                </dd>
+                <dt>Timezone</dt>
+                <dd>{selected.timezone}</dd>
+                <dt>Member since</dt>
+                <dd>{new Date(selected.createdAt).toLocaleDateString()}</dd>
+                <dt>User ID</dt>
+                <dd className="muted">{selected.uid}</dd>
+              </dl>
+
+              {selected.role === 'PATIENT' && (
+                <>
+                  <h3>Intake</h3>
+                  {detailsLoading ? (
+                    <p>Loading…</p>
+                  ) : detailsError ? (
+                    <p className="error" role="alert">
+                      {detailsError}
+                    </p>
+                  ) : details?.intake ? (
+                    <dl className="detail-list">
+                      <dt>Where they are</dt>
+                      <dd>{details.intake.jurisdiction}</dd>
+                      {details.intake.intake ? (
+                        <>
+                          <dt>Reasons</dt>
+                          <dd>
+                            {details.intake.intake.reasons.join(', ')}
+                          </dd>
+                          <dt>Languages</dt>
+                          <dd>
+                            {details.intake.intake.languages.join(', ')}
+                          </dd>
+                          <dt>Completed</dt>
+                          <dd>
+                            {new Date(
+                              details.intake.intake.completedAt
+                            ).toLocaleDateString()}
+                          </dd>
+                        </>
+                      ) : (
+                        <>
+                          <dt>Intake answers</dt>
+                          <dd className="muted">
+                            Intake not completed yet.
+                          </dd>
+                        </>
+                      )}
+                    </dl>
+                  ) : (
+                    <p className="muted">Intake not completed yet.</p>
+                  )}
+                </>
+              )}
+
+              {selected.role === 'PSYCHIATRIST' && (
+                <>
+                  <h3>Application</h3>
+                  {selectedApp ? (
+                    <dl className="detail-list">
+                      <dt>Professional name</dt>
+                      <dd>{selectedApp.professionalName}</dd>
+                      <dt>Bio</dt>
+                      <dd>{selectedApp.bio}</dd>
+                      <dt>Specialties</dt>
+                      <dd>{selectedApp.specialties.join(', ')}</dd>
+                      <dt>Languages</dt>
+                      <dd>{selectedApp.languages.join(', ')}</dd>
+                      <dt>Jurisdictions</dt>
+                      <dd>{selectedApp.jurisdictions.join(', ')}</dd>
+                      <dt>Session length</dt>
+                      <dd>{selectedApp.sessionDurationMin} minutes</dd>
+                      <dt>Price</dt>
+                      <dd>
+                        {selectedApp.price.amount === 0
+                          ? 'Free'
+                          : `${selectedApp.price.amount} ${selectedApp.price.currency}`}
+                      </dd>
+                      <dt>Status</dt>
+                      <dd>
+                        <span className={statusPill(selectedApp.status)}>
+                          {selectedApp.status}
+                        </span>
+                      </dd>
+                      <dt>Trust Passport</dt>
+                      <dd>{selectedApp.trustPassport?.overall || 'unverified'}</dd>
+                      <dt>Documents</dt>
+                      <dd>
+                        {selectedApp.driveEvidenceUrl ? (
+                          <a
+                            href={selectedApp.driveEvidenceUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            Open documents
+                          </a>
+                        ) : (
+                          <span className="muted">No link</span>
+                        )}
+                      </dd>
+                    </dl>
+                  ) : (
+                    <p className="muted">
+                      No application submitted yet — they complete it
+                      after signing in.
+                    </p>
+                  )}
+                </>
+              )}
+
+              {selected.role !== 'ADMIN' && (
+                <>
+                  <h3>
+                    Appointments ({details?.appointments.length ?? 0})
+                  </h3>
+                  {detailsLoading ? (
+                    <p>Loading…</p>
+                  ) : detailsError ? (
+                    <p className="error" role="alert">
+                      {detailsError}
+                    </p>
+                  ) : details && details.appointments.length === 0 ? (
+                    <p className="muted">No appointments yet.</p>
+                  ) : (
+                    <div className="table-wrap">
+                      <table className="data">
+                        <thead>
+                          <tr>
+                            <th>When</th>
+                            <th>
+                              {selected.role === 'PATIENT'
+                                ? 'Therapist'
+                                : 'Client'}
+                            </th>
+                            <th>Status</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(details?.appointments ?? []).map((a) => {
+                            const otherId =
+                              selected.role === 'PATIENT'
+                                ? a.providerId
+                                : a.patientId;
+                            const other = users.find(
+                              (x) => x.uid === otherId
+                            );
+                            return (
+                              <tr key={a.id}>
+                                <td>
+                                  {new Date(a.startAt).toLocaleString()}
+                                </td>
+                                <td>
+                                  {other?.displayName ?? 'Unknown user'}
+                                </td>
+                                <td>
+                                  <span className={statusPill(a.status)}>
+                                    {a.status}
+                                  </span>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+
           <div className="card">
             <h2>Users ({users.length})</h2>
             {users.length === 0 ? (
@@ -425,6 +670,7 @@ export function AdminPage() {
                     <th>Email</th>
                     <th>Role</th>
                     <th>Status</th>
+                    <th>Details</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -441,6 +687,15 @@ export function AdminPage() {
                       </td>
                       <td>
                         <span className={statusPill(u.status)}>{u.status}</span>
+                      </td>
+                      <td>
+                        <Button
+                          size="sm"
+                          variant="soft"
+                          onClick={() => void viewDetails(u)}
+                        >
+                          View
+                        </Button>
                       </td>
                     </tr>
                   ))}
