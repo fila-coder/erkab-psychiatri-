@@ -14,8 +14,26 @@ export function EmergencyPage() {
         emergency number where it differs.
       </p>
       <p>
-        No verified Ethiopia crisis line is provided on this site. If you
-        know a trusted local crisis service, contact it directly.
+        In Ethiopia, you can also call these national mental-health
+        support lines:
+      </p>
+      <ul>
+        <li>
+          <strong>
+            <a href="tel:8335">8335</a>
+          </strong>{' '}
+          — Ethiopian Public Health Institute, reported available 24/7.
+        </li>
+        <li>
+          <strong>
+            <a href="tel:952">952</a>
+          </strong>{' '}
+          — Ministry of Health mental-health support line.
+        </li>
+      </ul>
+      <p>
+        If one line does not answer, try the other, or go to your
+        nearest hospital emergency department.
       </p>
       <p>
         If you can reach a safe place, go there, and ask someone you
