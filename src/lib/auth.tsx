@@ -81,9 +81,10 @@ function pendingRoleKey(uid: string): string {
   return `erkab-pending-role:${uid}`;
 }
 
-function savePendingRole(uid: string, role: UserRole): void {
+function savePendingRole(uid: string, role: UserRole, displayName = ''): void {
   try {
     localStorage.setItem(pendingRoleKey(uid), role);
+    if (displayName.trim()) localStorage.setItem(pendingRoleKey(uid) + ':name', displayName.trim());
   } catch {
     /* storage unavailable — repair will not be possible */
   }
@@ -103,6 +104,7 @@ function getPendingRole(uid: string): UserRole | null {
 function clearPendingRole(uid: string): void {
   try {
     localStorage.removeItem(pendingRoleKey(uid));
+    localStorage.removeItem(pendingRoleKey(uid) + ':name');
   } catch {
     /* ignore */
   }
@@ -183,6 +185,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         try {
           const profile = await fetchProfile(fbUser.uid);
           if (profile) {
+            if (
+              fbUser.displayName &&
+              (!profile.displayName || profile.displayName === profile.email)
+            ) {
+              profile.displayName = fbUser.displayName;
+              void restSet(`users/${fbUser.uid}`, {
+                ...profile,
+                updatedAt: new Date().toISOString(),
+              } as unknown as Record<string, unknown>).catch(() => undefined);
+            }
             clearPendingRole(fbUser.uid);
             setUser(toAuthUser(profile, fbUser.emailVerified));
             setLoading(false);
@@ -193,7 +205,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             const repaired = await writeProfile(
               fbUser.uid,
               fbUser.email || '',
-              fbUser.displayName || '',
+              fbUser.displayName || localStorage.getItem(pendingRoleKey(fbUser.uid) + ':name') || '',
               pending
             );
             clearPendingRole(fbUser.uid);
@@ -267,7 +279,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       // Remember the chosen role under this uid BEFORE any profile
       // work, so a later sign-in can repair the doc if needed.
-      savePendingRole(cred.user.uid, role);
+      savePendingRole(cred.user.uid, role, displayName);
       try {
         await updateProfile(cred.user, { displayName: displayName.trim() });
       } catch {

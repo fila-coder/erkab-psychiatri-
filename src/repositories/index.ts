@@ -155,7 +155,12 @@ export const availabilityRepo = {
   async listOpenByProvider(providerId: string): Promise<AvailabilitySlot[]> {
     const docs = await restList<AvailabilitySlot>('availability');
     return docs
-      .filter((d) => d.providerId === providerId && d.status === 'open')
+      .filter(
+        (d) =>
+          d.providerId === providerId &&
+          d.status === 'open' &&
+          new Date(d.startAt).getTime() > Date.now()
+      )
       .map((d) => d as AvailabilitySlot)
       .sort((a, b) => a.startAt.localeCompare(b.startAt));
   },
