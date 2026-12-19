@@ -5,7 +5,8 @@ export function AboutPage() {
       <h1>About Menged</h1>
       <p>
         Menged connects clients with verified therapists for
-        secure video consultations.
+        secure video or face-to-face counseling sessions, in
+        Amharic and English depending on the therapist.
       </p>
       <h2>How verification works</h2>
       <p>
@@ -18,16 +19,18 @@ export function AboutPage() {
       </p>
       <h2>What Menged is — and is not</h2>
       <p>
-        Menged is a booking and video-consultation platform for scheduled
-        therapy appointments. It is not an emergency service, and it
+        Menged is a booking platform for scheduled therapy
+        appointments, by video or face to face. It is not an emergency service, and it
         does not replace emergency care. If you are in immediate danger,
         call your local emergency services first.
       </p>
       <p>
-        Payment integration is not live yet. Current appointments are
-        booked without payment on this site; pricing shown on a
-        therapist&apos;s profile is the price they set for their
-        sessions.
+        Payment is made after the session, by Bank of Abyssinia
+        bank transfer in Birr or US dollars. After paying, the
+        client taps &quot;I&apos;ve paid&quot; in their account and
+        an admin checks the bank and confirms the payment. Pricing
+        shown on a therapist&apos;s profile is the price they set
+        for their sessions.
       </p>
       <h2>Contact</h2>
       <p>

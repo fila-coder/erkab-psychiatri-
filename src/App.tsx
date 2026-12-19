@@ -80,14 +80,25 @@ const PAGE_TITLES: Record<string, string> = {
   '/auth/sign-up': 'Create account | Menged',
 };
 
-// Each route gets its own browser-tab title, so search results and
-// shared links name the page instead of every page sharing one title.
+// Each route gets its own browser-tab title, canonical link, and
+// og:url, so search results and shared links name the page itself
+// instead of every page canonicalising to the homepage. The base
+// is the current live domain; swap it when menged.pro.et launches.
+const SITE_ORIGIN = 'https://erkab-psychiatri.vercel.app';
+
 function usePageTitle() {
   const { pathname } = useLocation();
   useEffect(() => {
     document.title =
       PAGE_TITLES[pathname] ||
       'Menged — Verified Therapists, Video Consultations';
+    const url = SITE_ORIGIN + (pathname === '/' ? '/' : pathname);
+    document
+      .querySelector('link[rel="canonical"]')
+      ?.setAttribute('href', url);
+    document
+      .querySelector('meta[property="og:url"]')
+      ?.setAttribute('content', url);
   }, [pathname]);
 }
 

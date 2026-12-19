@@ -71,13 +71,29 @@ export interface Appointment {
   // the slot. Older appointments have no sessionType and are video.
   sessionType?: SessionType;
   priceSnapshot?: { amount: number; currency: string } | null;
+  // Who booked, snapshotted at booking time so the therapist can
+  // see the client's name and intake context without any rules
+  // widening (users/patients docs stay own/admin-only). Only
+  // fields already in the intake form are copied: jurisdiction,
+  // reasons, preferred languages, and when the intake was
+  // completed. Older appointments have no snapshot and the
+  // therapist portal shows a graceful fallback for them.
+  clientName?: string;
+  intakeSnapshot?: {
+    jurisdiction: string;
+    reasons: string[];
+    languages: string[];
+    completedAt: string;
+  } | null;
   // Payment is after the session, by bank transfer. The client taps
   // "I've paid" to claim payment (paymentClaimed); an admin then
   // checks the bank and confirms. 'No payment' until an admin
   // confirms. Older appointments have no payment fields and read
-  // as unpaid. paymentMethod 'CHAPA' only appears on old records.
+  // as unpaid. New confirmations record 'BANK_TRANSFER' (or
+  // 'EXTERNAL' for payment outside the platform); 'CHAPA' is
+  // legacy and only appears on old records — never a default.
   paymentStatus?: 'UNPAID' | 'PAID';
-  paymentMethod?: 'CHAPA' | 'EXTERNAL';
+  paymentMethod?: 'BANK_TRANSFER' | 'EXTERNAL' | 'CHAPA';
   paymentClaimed?: boolean;
   paymentClaimedAt?: string;
   paymentConfirmedAt?: string;

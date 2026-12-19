@@ -8,6 +8,9 @@ export function ContactPage() {
   const [name, setName] = useState(user?.displayName || '');
   const [email, setEmail] = useState(user?.email || '');
   const [message, setMessage] = useState('');
+  // Honeypot: invisible to people, filled by spam bots. A filled
+  // honeypot is silently dropped (fake success, nothing saved).
+  const [website, setWebsite] = useState('');
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
@@ -16,13 +19,36 @@ export function ContactPage() {
     e.preventDefault();
     setError('');
     setSent(false);
+    if (website.trim()) {
+      setSent(true);
+      setMessage('');
+      return;
+    }
+    const cleanName = name.trim();
+    const cleanEmail = email.trim();
+    const cleanMessage = message.trim();
+    if (cleanName.length < 2 || cleanName.length > 100) {
+      setError('Please enter your name (2–100 characters).');
+      return;
+    }
+    if (
+      cleanEmail.length > 254 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)
+    ) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+    if (cleanMessage.length < 10 || cleanMessage.length > 2000) {
+      setError('Please write a message of 10–2000 characters.');
+      return;
+    }
     setSending(true);
     try {
       await supportRepo.create({
         userId: user?.uid || 'anonymous',
-        name: name.trim(),
-        email: email.trim(),
-        message: message.trim(),
+        name: cleanName,
+        email: cleanEmail,
+        message: cleanMessage,
         createdAt: new Date().toISOString(),
       });
       setSent(true);
@@ -57,6 +83,9 @@ export function ContactPage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
+              minLength={2}
+              maxLength={100}
+              autoComplete="name"
             />
           </label>
           <label>
@@ -66,6 +95,8 @@ export function ContactPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
+              maxLength={254}
+              autoComplete="email"
             />
           </label>
           <label>
@@ -74,8 +105,22 @@ export function ContactPage() {
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               required
+              minLength={10}
+              maxLength={2000}
             />
+            <span className="muted">{message.trim().length}/2000</span>
           </label>
+          <div className="honeypot-field" aria-hidden="true">
+            <label>
+              Website
+              <input
+                value={website}
+                onChange={(e) => setWebsite(e.target.value)}
+                tabIndex={-1}
+                autoComplete="off"
+              />
+            </label>
+          </div>
           {error && (
             <p className="error" role="alert">
               {error}

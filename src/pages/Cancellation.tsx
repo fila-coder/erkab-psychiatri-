@@ -16,20 +16,23 @@ export function CancellationPage() {
       </p>
       <h2>Clients</h2>
       <p>
-        A client can cancel a requested appointment (one the
-        therapist has not confirmed yet) from their portal at any
-        time. The time slot becomes open again.
+        A client can cancel a requested or confirmed appointment
+        from their portal at any time. The time slot becomes open
+        again straight away.
       </p>
       <h2>Therapists</h2>
       <p>
-        A therapist can cancel an appointment from their portal. The
-        client is expected to be told as soon as possible, and the time
-        slot becomes open again.
+        A therapist can cancel a requested or confirmed appointment
+        from their portal. The client is expected to be told as soon
+        as possible, and the time slot becomes open again straight
+        away.
       </p>
       <h2>Refunds</h2>
       <p>
-        Payment is not integrated on this site yet, so no payment is
-        taken here and no refund rules apply to bookings made here.
+        Payment is made after the session, by bank transfer, so
+        cancelling before the session means no payment is due for
+        that session. Final refund terms for any payment already
+        made will be set out here once counsel-reviewed.
       </p>
     </main>
   );

@@ -2493,3 +2493,39 @@ main.page.home-first-light {
 .claimed-line {
   margin: 0 0 8px;
 }
+
+/* ---------- V27 must-fix bundle ---------- */
+
+/* Email-verification banner in the client portal */
+.verify-banner {
+  background: #fdf6e3;
+  border: 1px solid #ecd9a0;
+  border-left: 4px solid var(--gold, #c9a227);
+  border-radius: 10px;
+  padding: 13px 16px;
+  margin: 16px 0;
+}
+
+.verify-banner p {
+  margin: 0 0 10px;
+}
+
+/* Therapist view of the client intake snapshot */
+.intake-snapshot {
+  margin: 8px 0;
+}
+
+.intake-snapshot summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+/* Contact-form honeypot: off-screen for people, filled by bots */
+.honeypot-field {
+  position: absolute;
+  left: -9999px;
+  top: auto;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}

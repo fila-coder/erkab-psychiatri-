@@ -63,8 +63,10 @@ export function SignUpPage() {
         <p className="eyebrow">Create account</p>
         <h1>Join Menged</h1>
         <p className="muted">
-          Book verified therapists for secure video consultations.
-          Accounts on this page are for clients.
+          Book verified therapists for secure video or face-to-face
+          consultations. Accounts on this page are for clients. We
+          will email you a verification link — booking needs a
+          verified email.
         </p>
 
         <form onSubmit={(e) => void onSubmit(e)} className="form">

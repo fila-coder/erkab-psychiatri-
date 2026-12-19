@@ -12,7 +12,12 @@ export function HomePage() {
   return (
     <main className="page home-first-light">
       <section className="hero-dawn hero-board">
-        <img src="/hero.jpg" alt="A forest path in soft morning light" />
+        <img
+          src="/hero-1600.jpg"
+          srcSet="/hero-1024.jpg 1024w, /hero-1600.jpg 1600w, /hero.jpg 2048w"
+          sizes="100vw"
+          alt="A forest path in soft morning light"
+        />
         <div className="hero-dawn-overlay">
           <div className="container container--wide hero-dawn-inner">
             <p className="eyebrow hero-eyebrow-board">
@@ -63,8 +68,9 @@ export function HomePage() {
           </ol>
         </div>
         <p className="breath-facts">
-          Verified therapists · Amharic &amp; English · From your phone —
-          even on a slow connection.
+          Verified therapists · Sessions in Amharic &amp; English,
+          depending on the therapist · From your phone — even on a
+          slow connection.
         </p>
       </section>
 
@@ -78,8 +84,8 @@ export function HomePage() {
               <p className="how-num">01</p>
               <h3>Create an account</h3>
               <p>
-                Create an account as a client — or apply to join as a
-                therapist.
+                Create an account as a client. Therapists join by
+                invitation.
               </p>
             </div>
             <div className="how-step">

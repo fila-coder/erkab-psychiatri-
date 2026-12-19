@@ -25,6 +25,7 @@ import {
   signInWithEmailAndPassword,
   signOut as fbSignOut,
   sendPasswordResetEmail,
+  sendEmailVerification,
   updateProfile,
   onAuthStateChanged,
   type User as FbUser,
@@ -39,6 +40,10 @@ export interface AuthUser {
   displayName: string;
   role: UserRole;
   timezone: string;
+  // Firebase Auth email-verification state. New client sign-ups
+  // are emailed a verification link; booking a new appointment
+  // requires a verified email. Browsing is never blocked.
+  emailVerified: boolean;
 }
 
 interface AuthContextValue {
@@ -55,17 +60,20 @@ interface AuthContextValue {
   signOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
   refreshProfile: () => Promise<void>;
+  resendVerification: () => Promise<void>;
+  refreshEmailVerified: () => Promise<boolean>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-function toAuthUser(profile: AppUser): AuthUser {
+function toAuthUser(profile: AppUser, emailVerified = false): AuthUser {
   return {
     uid: profile.uid,
     email: profile.email,
     displayName: profile.displayName,
     role: profile.role,
     timezone: profile.timezone,
+    emailVerified,
   };
 }
 
@@ -176,7 +184,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const profile = await fetchProfile(fbUser.uid);
           if (profile) {
             clearPendingRole(fbUser.uid);
-            setUser(toAuthUser(profile));
+            setUser(toAuthUser(profile, fbUser.emailVerified));
             setLoading(false);
             return;
           }
@@ -189,7 +197,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               pending
             );
             clearPendingRole(fbUser.uid);
-            setUser(toAuthUser(repaired));
+            setUser(toAuthUser(repaired, fbUser.emailVerified));
             setLoading(false);
             return;
           }
@@ -215,7 +223,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const fb = requireAuth().currentUser;
     if (!fb) return;
     const profile = await fetchProfile(fb.uid);
-    if (profile) setUser(toAuthUser(profile));
+    if (profile) setUser(toAuthUser(profile, fb.emailVerified));
+  }, []);
+
+  const resendVerification = useCallback(async () => {
+    const fb = requireAuth().currentUser;
+    if (!fb) throw new Error('Please sign in first.');
+    try {
+      await sendEmailVerification(fb);
+    } catch (e) {
+      throw new Error(friendlyAuthError(e));
+    }
+  }, []);
+
+  // Re-read the Firebase user (the client may have just clicked
+  // the verification link in another tab) and update the banner /
+  // booking gate without a full sign-out and sign-in.
+  const refreshEmailVerified = useCallback(async (): Promise<boolean> => {
+    const fb = requireAuth().currentUser;
+    if (!fb) return false;
+    await fb.reload();
+    setUser((u) => (u ? { ...u, emailVerified: fb.emailVerified } : u));
+    return fb.emailVerified;
   }, []);
 
   const signUp = useCallback(
@@ -267,7 +296,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         /* verification read failed — trust the write */
       }
       clearPendingRole(cred.user.uid);
-      setUser(toAuthUser(profile));
+      // Email the verification link. Best effort: if sending
+      // fails, the account still exists and the client portal
+      // banner offers Resend — never fail a created account.
+      try {
+        await sendEmailVerification(cred.user);
+      } catch {
+        /* resend is offered in the client portal */
+      }
+      setUser(toAuthUser(profile, cred.user.emailVerified));
       setLoading(false);
     },
     []
@@ -313,7 +350,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         );
       }
     }
-    setUser(toAuthUser(profile));
+    setUser(toAuthUser(profile, cred.user.emailVerified));
     setLoading(false);
   }, []);
 
@@ -341,6 +378,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signOut,
         resetPassword,
         refreshProfile,
+        resendVerification,
+        refreshEmailVerified,
       }}
     >
       {children}

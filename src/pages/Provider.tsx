@@ -187,6 +187,18 @@ export function ProviderPage() {
   }
 
   async function setApptStatus(a: Appointment, status: 'CONFIRMED' | 'CANCELLED') {
+    // Cancelling frees the slot immediately, with no approval
+    // step (settled design). A confirmed session asks first so
+    // it is never cancelled by one accidental tap.
+    if (
+      status === 'CANCELLED' &&
+      a.status === 'CONFIRMED' &&
+      !window.confirm(
+        'Cancel this confirmed session? The time slot will become open again straight away.'
+      )
+    ) {
+      return;
+    }
     setError('');
     try {
       await appointmentsRepo.updateStatus(a.id, status);
@@ -395,12 +407,41 @@ export function ProviderPage() {
               appointments.map((a) => (
                 <div key={a.id} className="card appt-card">
                   <p>
+                    <strong>{a.clientName || 'Client'}</strong>
+                    <br />
                     {new Date(a.startAt).toLocaleString()}{' '}
                     <span className={statusPill(a.status)}>{a.status}</span>{' '}
                     <span className="pill pill-teal">
                       {sessionTypeLabel(a)}
                     </span>
                   </p>
+                  {a.intakeSnapshot ? (
+                    <details className="intake-snapshot">
+                      <summary>Client intake</summary>
+                      <dl className="detail-list">
+                        <dt>Would like help with</dt>
+                        <dd>
+                          {a.intakeSnapshot.reasons.length
+                            ? a.intakeSnapshot.reasons.join(', ')
+                            : 'Not specified'}
+                        </dd>
+                        <dt>Preferred languages</dt>
+                        <dd>
+                          {a.intakeSnapshot.languages.length
+                            ? a.intakeSnapshot.languages.join(', ')
+                            : 'Not specified'}
+                        </dd>
+                        <dt>Based in</dt>
+                        <dd>{a.intakeSnapshot.jurisdiction || 'Not specified'}</dd>
+                      </dl>
+                    </details>
+                  ) : (
+                    <p className="muted">
+                      {a.clientName
+                        ? 'No intake was completed before this booking.'
+                        : 'Client details were not saved with this booking.'}
+                    </p>
+                  )}
                   {a.status === 'CONFIRMED' &&
                     a.sessionType !== 'FACE_TO_FACE' && (
                       <p>
@@ -434,6 +475,17 @@ export function ProviderPage() {
                         Cancel
                       </Button>
                     </div>
+                  )}
+                  {a.status === 'CONFIRMED' && (
+                    <p>
+                      <Button
+                        size="sm"
+                        variant="danger"
+                        onClick={() => void setApptStatus(a, 'CANCELLED')}
+                      >
+                        Cancel appointment
+                      </Button>
+                    </p>
                   )}
                 </div>
               ))

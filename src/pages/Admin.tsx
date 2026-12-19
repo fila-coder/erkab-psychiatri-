@@ -49,7 +49,7 @@ export function AdminPage() {
   const [sessions, setSessions] = useState<Appointment[]>([]);
   const [slots, setSlots] = useState<AvailabilitySlot[]>([]);
   const [sessionsError, setSessionsError] = useState('');
-  const [payMethod, setPayMethod] = useState<Record<string, 'CHAPA' | 'EXTERNAL'>>({});
+  const [payMethod, setPayMethod] = useState<Record<string, 'BANK_TRANSFER' | 'EXTERNAL'>>({});
   const [confirmBusy, setConfirmBusy] = useState<string | null>(null);
 
   // Read-only detail view for one user: account info for everyone,
@@ -303,12 +303,12 @@ export function AdminPage() {
     }
   }
 
-  // Mark a booking paid after verifying the payment arrived, whether
-  // through Chapa or outside the platform. The admin's confirmation
-  // is what marks it paid.
+  // Mark a booking paid after verifying the payment arrived, by
+  // bank transfer or outside the platform. The admin's
+  // confirmation is what marks it paid.
   async function confirmPayment(a: Appointment) {
     if (!user) return;
-    const method = payMethod[a.id] ?? 'CHAPA';
+    const method = payMethod[a.id] ?? 'BANK_TRANSFER';
     setConfirmBusy(a.id);
     setError('');
     setInfo('');
@@ -320,8 +320,8 @@ export function AdminPage() {
         targetType: 'appointment',
         targetId: a.id,
         reason:
-          method === 'CHAPA'
-            ? 'Payment confirmed by admin (Chapa)'
+          method === 'BANK_TRANSFER'
+            ? 'Payment confirmed by admin (bank transfer)'
             : 'Payment confirmed by admin (outside platform)',
       });
       setInfo(
@@ -352,7 +352,12 @@ export function AdminPage() {
     if (a.paymentStatus === 'PAID') {
       return (
         <span className="pill pill-green">
-          Paid — {a.paymentMethod === 'EXTERNAL' ? 'Outside platform' : 'Chapa'}
+          Paid —{' '}
+          {a.paymentMethod === 'EXTERNAL'
+            ? 'Outside platform'
+            : a.paymentMethod === 'CHAPA'
+              ? 'Chapa'
+              : 'Bank transfer'}
         </span>
       );
     }
@@ -379,15 +384,15 @@ export function AdminPage() {
           <select
             aria-label="Payment method"
             className="inline-select"
-            value={payMethod[a.id] ?? 'CHAPA'}
+            value={payMethod[a.id] ?? 'BANK_TRANSFER'}
             onChange={(e) =>
               setPayMethod((m) => ({
                 ...m,
-                [a.id]: e.target.value as 'CHAPA' | 'EXTERNAL',
+                [a.id]: e.target.value as 'BANK_TRANSFER' | 'EXTERNAL',
               }))
             }
           >
-            <option value="CHAPA">Chapa</option>
+            <option value="BANK_TRANSFER">Bank transfer</option>
             <option value="EXTERNAL">Outside platform</option>
           </select>
           <Button

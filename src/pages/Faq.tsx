@@ -32,10 +32,11 @@ export function FaqPage() {
 
       <h2>Can I cancel an appointment?</h2>
       <p>
-        Yes. A client can cancel a requested (not yet confirmed)
-        appointment from their portal, and a therapist can cancel an
-        appointment from theirs. See the cancellation policy page for
-        details.
+        Yes. A client can cancel a requested or confirmed
+        appointment from their portal, and a therapist can cancel a
+        requested or confirmed appointment from theirs. The time
+        slot becomes open again straight away. See the cancellation
+        policy page for details.
       </p>
 
       <h2>Is my information private?</h2>

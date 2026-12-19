@@ -49,7 +49,7 @@ function statusPill(status: string): string {
 }
 
 export function PatientPage() {
-  const { user } = useAuth();
+  const { user, resendVerification, refreshEmailVerified } = useAuth();
   const [profile, setProfile] = useState<PatientProfile | null>(null);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [providers, setProviders] = useState<Record<string, PsychiatristProfile>>({});
@@ -66,6 +66,8 @@ export function PatientPage() {
     Record<string, PaymentAccountChoice>
   >({});
   const [claimBusy, setClaimBusy] = useState<string | null>(null);
+  const [verifyBusy, setVerifyBusy] = useState(false);
+  const [verifyNote, setVerifyNote] = useState('');
   const [claimNote, setClaimNote] = useState<Record<string, string>>({});
 
   const [jurisdiction, setJurisdiction] = useState('ET');
@@ -161,6 +163,17 @@ export function PatientPage() {
 
   async function book(slot: AvailabilitySlot) {
     if (!user) return;
+    // New bookings need a verified email, so confirmations and
+    // password resets reach a real inbox. Browsing, intake, and
+    // existing appointments are never blocked.
+    if (!user.emailVerified) {
+      setError(
+        'Please verify your email before booking. We sent a verification link to ' +
+          user.email +
+          ' — check your inbox (and spam folder), then use the banner above.'
+      );
+      return;
+    }
     // Never request the same slot twice: a live request or booking for
     // this slot already exists.
     if (
@@ -188,6 +201,17 @@ export function PatientPage() {
         availabilitySlotId: slot.id,
         sessionType: slotType[slot.id] ?? 'VIDEO',
         priceSnapshot: provider?.price || null,
+        // Snapshot who booked + intake context for the therapist
+        // (see types.ts). Only intake-form fields are copied.
+        clientName: user.displayName,
+        intakeSnapshot: profile?.intake
+          ? {
+              jurisdiction: profile.jurisdiction,
+              reasons: profile.intake.reasons || [],
+              languages: profile.intake.languages || [],
+              completedAt: profile.intake.completedAt,
+            }
+          : null,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       });
@@ -212,6 +236,17 @@ export function PatientPage() {
   }
 
   async function cancel(appt: Appointment) {
+    // Cancelling frees the slot immediately, with no approval
+    // step (settled design). A confirmed session asks first so
+    // it is never cancelled by one accidental tap.
+    if (
+      appt.status === 'CONFIRMED' &&
+      !window.confirm(
+        'Cancel this confirmed session? The time slot will become open again straight away.'
+      )
+    ) {
+      return;
+    }
     setError('');
     try {
       await appointmentsRepo.updateStatus(appt.id, 'CANCELLED');
@@ -314,6 +349,68 @@ export function PatientPage() {
           <p className="muted">{user.email}</p>
         </div>
       </div>
+
+      {!user.emailVerified && (
+        <div className="verify-banner" role="status">
+          <p>
+            <strong>Please verify your email.</strong> We sent a
+            verification link to {user.email}. You can browse and
+            complete your intake now; booking a session needs a
+            verified email.
+          </p>
+          <div className="row">
+            <Button
+              size="sm"
+              variant="soft"
+              disabled={verifyBusy}
+              onClick={() => {
+                setVerifyBusy(true);
+                setVerifyNote('');
+                void resendVerification()
+                  .then(() =>
+                    setVerifyNote(
+                      'Verification email sent again — check your inbox and spam folder.'
+                    )
+                  )
+                  .catch((err: unknown) =>
+                    setVerifyNote(
+                      err instanceof Error
+                        ? err.message
+                        : 'Could not send the verification email.'
+                    )
+                  )
+                  .finally(() => setVerifyBusy(false));
+              }}
+            >
+              {verifyBusy ? 'Sending…' : 'Resend verification email'}
+            </Button>
+            <Button
+              size="sm"
+              variant="soft"
+              disabled={verifyBusy}
+              onClick={() => {
+                setVerifyBusy(true);
+                setVerifyNote('');
+                void refreshEmailVerified()
+                  .then((ok) =>
+                    setVerifyNote(
+                      ok
+                        ? 'Email verified — thank you. You can book now.'
+                        : 'Not verified yet. Open the link in the email, then try again.'
+                    )
+                  )
+                  .catch(() =>
+                    setVerifyNote('Could not check verification. Please try again.')
+                  )
+                  .finally(() => setVerifyBusy(false));
+              }}
+            >
+              I have verified — check again
+            </Button>
+          </div>
+          {verifyNote && <p className="muted">{verifyNote}</p>}
+        </div>
+      )}
 
       {error && (
         <p className="error" role="alert">
@@ -421,6 +518,12 @@ export function PatientPage() {
 
           <div className="card">
             <h2>Book an open slot</h2>
+            {!user.emailVerified && (
+              <p className="muted">
+                Verify your email first (banner above) — then you can
+                request a slot here.
+              </p>
+            )}
             {slots.length === 0 ? (
               <p>No open slots right now. Approved therapists publish their availability here.</p>
             ) : (
@@ -535,6 +638,13 @@ export function PatientPage() {
                     <Button size="sm" variant="danger" onClick={() => void cancel(a)}>
                       Cancel request
                     </Button>
+                  )}
+                  {a.status === 'CONFIRMED' && (
+                    <p>
+                      <Button size="sm" variant="danger" onClick={() => void cancel(a)}>
+                        Cancel appointment
+                      </Button>
+                    </p>
                   )}
                   {a.status === 'CONFIRMED' &&
                     !(a.priceSnapshot && a.priceSnapshot.amount === 0) && (

@@ -283,7 +283,7 @@ export const appointmentsRepo = {
   // change is needed for this.
   async confirmPayment(
     id: string,
-    method: 'CHAPA' | 'EXTERNAL',
+    method: 'BANK_TRANSFER' | 'EXTERNAL',
     adminUid: string
   ): Promise<void> {
     const existing = await restGet<Appointment>(`appointments/${id}`);
