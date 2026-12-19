@@ -12,7 +12,7 @@ import type {
   PsychiatristProfile,
   TrustPassport,
 } from '../lib/types';
-import { JURISDICTIONS, LANGUAGES } from '../lib/types';
+import { JURISDICTIONS, LANGUAGES, sessionTypeLabel } from '../lib/types';
 import { Button } from '../components/Button';
 
 function initials(name: string): string {
@@ -396,20 +396,31 @@ export function ProviderPage() {
                 <div key={a.id} className="card appt-card">
                   <p>
                     {new Date(a.startAt).toLocaleString()}{' '}
-                    <span className={statusPill(a.status)}>{a.status}</span>
+                    <span className={statusPill(a.status)}>{a.status}</span>{' '}
+                    <span className="pill pill-teal">
+                      {sessionTypeLabel(a)}
+                    </span>
                   </p>
-                  {a.status === 'CONFIRMED' && (
-                    <p>
-                      <a
-                        href={jitsiUrl(a.id)}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="btn btn-primary"
-                      >
-                        Join video call
-                      </a>
-                    </p>
-                  )}
+                  {a.status === 'CONFIRMED' &&
+                    a.sessionType !== 'FACE_TO_FACE' && (
+                      <p>
+                        <a
+                          href={jitsiUrl(a.id)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="btn btn-primary"
+                        >
+                          Join video call
+                        </a>
+                      </p>
+                    )}
+                  {a.status === 'CONFIRMED' &&
+                    a.sessionType === 'FACE_TO_FACE' && (
+                      <p className="face-to-face-note">
+                        Face to face session — the client will call to
+                        arrange where to meet.
+                      </p>
+                    )}
                   {a.status === 'REQUESTED' && (
                     <div className="row">
                       <Button size="sm" onClick={() => void setApptStatus(a, 'CONFIRMED')}>

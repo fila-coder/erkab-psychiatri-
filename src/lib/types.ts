@@ -67,16 +67,33 @@ export interface Appointment {
   timezone: string;
   status: 'REQUESTED' | 'CONFIRMED' | 'CANCELLED';
   availabilitySlotId: string;
+  // How the session happens, chosen by the client when requesting
+  // the slot. Older appointments have no sessionType and are video.
+  sessionType?: SessionType;
   priceSnapshot?: { amount: number; currency: string } | null;
-  // Payment is admin-confirmed: 'No payment' until an admin confirms
-  // the client paid, whether through Chapa or outside the platform.
-  // Older appointments have no payment fields and read as unpaid.
+  // Payment is after the session, by bank transfer. The client taps
+  // "I've paid" to claim payment (paymentClaimed); an admin then
+  // checks the bank and confirms. 'No payment' until an admin
+  // confirms. Older appointments have no payment fields and read
+  // as unpaid. paymentMethod 'CHAPA' only appears on old records.
   paymentStatus?: 'UNPAID' | 'PAID';
   paymentMethod?: 'CHAPA' | 'EXTERNAL';
+  paymentClaimed?: boolean;
+  paymentClaimedAt?: string;
   paymentConfirmedAt?: string;
   paymentConfirmedBy?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export type SessionType = 'VIDEO' | 'FACE_TO_FACE';
+
+// Visible label for a session type. Missing sessionType (older
+// records) is a video session.
+export function sessionTypeLabel(a: {
+  sessionType?: SessionType;
+}): 'Video' | 'Face to face' {
+  return a.sessionType === 'FACE_TO_FACE' ? 'Face to face' : 'Video';
 }
 
 export interface SupportTicket {

@@ -2,9 +2,9 @@ export function AboutPage() {
   return (
     <main className="page container narrow prose-page">
       <p className="eyebrow">About</p>
-      <h1>About Erkab Therapy</h1>
+      <h1>About Menged</h1>
       <p>
-        Erkab Therapy connects clients with verified therapists for
+        Menged connects clients with verified therapists for
         secure video consultations.
       </p>
       <h2>How verification works</h2>
@@ -16,9 +16,9 @@ export function AboutPage() {
         — the Trust Passport — and an admin approves them before they
         appear for public booking.
       </p>
-      <h2>What Erkab is — and is not</h2>
+      <h2>What Menged is — and is not</h2>
       <p>
-        Erkab is a booking and video-consultation platform for scheduled
+        Menged is a booking and video-consultation platform for scheduled
         therapy appointments. It is not an emergency service, and it
         does not replace emergency care. If you are in immediate danger,
         call your local emergency services first.

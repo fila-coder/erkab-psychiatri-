@@ -5,7 +5,7 @@ export function EmergencyPage() {
       <h1>If this is an emergency</h1>
       <div className="alert-card" role="alert">
         <strong>
-          Erkab is not an emergency service. If you are in immediate
+          Menged is not an emergency service. If you are in immediate
           danger, call your local emergency services first.
         </strong>
       </div>

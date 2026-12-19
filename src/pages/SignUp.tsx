@@ -61,7 +61,7 @@ export function SignUpPage() {
     <main className="page container auth-page">
       <div className="card auth-card">
         <p className="eyebrow">Create account</p>
-        <h1>Join Erkab</h1>
+        <h1>Join Menged</h1>
         <p className="muted">
           Book verified therapists for secure video consultations.
           Accounts on this page are for clients.
@@ -114,7 +114,7 @@ export function SignUpPage() {
               <Link to="/terms" target="_blank">
                 Terms of service
               </Link>
-              . Erkab is not an emergency service.
+              . Menged is not an emergency service.
             </span>
           </label>
           {error && (

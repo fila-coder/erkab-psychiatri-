@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import {
   appointmentsRepo,
+  auditRepo,
   availabilityRepo,
   jitsiUrl,
   patientsRepo,
@@ -13,8 +14,22 @@ import type {
   AvailabilitySlot,
   PatientProfile,
   PsychiatristProfile,
+  SessionType,
 } from '../lib/types';
-import { JURISDICTIONS, LANGUAGES, REASONS, formatPrice } from '../lib/types';
+import {
+  JURISDICTIONS,
+  LANGUAGES,
+  REASONS,
+  formatPrice,
+  sessionTypeLabel,
+} from '../lib/types';
+import {
+  FACE_TO_FACE_PHONE,
+  PAYMENT_ACCOUNTS,
+  defaultPaymentChoice,
+} from '../lib/paymentConfig';
+import type { PaymentAccountChoice } from '../lib/paymentConfig';
+import { sendPaymentClaimEmail } from '../lib/emailjs';
 import { Button } from '../components/Button';
 
 function initials(name: string): string {
@@ -42,6 +57,16 @@ export function PatientPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [booking, setBooking] = useState<string | null>(null);
+  // Video or face to face, chosen per slot when requesting it.
+  const [slotType, setSlotType] = useState<Record<string, SessionType>>({});
+  const [copiedFor, setCopiedFor] = useState<string | null>(null);
+  // Birr or Dollar account, chosen per appointment in the
+  // payment section. Default follows the price currency.
+  const [payChoice, setPayChoice] = useState<
+    Record<string, PaymentAccountChoice>
+  >({});
+  const [claimBusy, setClaimBusy] = useState<string | null>(null);
+  const [claimNote, setClaimNote] = useState<Record<string, string>>({});
 
   const [jurisdiction, setJurisdiction] = useState('ET');
   const [reasons, setReasons] = useState<string[]>([]);
@@ -161,6 +186,7 @@ export function PatientPage() {
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         status: 'REQUESTED',
         availabilitySlotId: slot.id,
+        sessionType: slotType[slot.id] ?? 'VIDEO',
         priceSnapshot: provider?.price || null,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
@@ -198,6 +224,79 @@ export function PatientPage() {
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not cancel the appointment.');
+    }
+  }
+
+  async function copyAccountNumber(apptId: string, number: string) {
+    try {
+      await navigator.clipboard.writeText(number);
+    } catch {
+      // Clipboard API can be unavailable (older browser, no secure
+      // context) — fall back to selecting a temporary field.
+      const ta = document.createElement('textarea');
+      ta.value = number;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+      } catch {
+        /* the number stays visible to copy by hand */
+      }
+      document.body.removeChild(ta);
+    }
+    setCopiedFor(apptId);
+    window.setTimeout(() => setCopiedFor(null), 2500);
+  }
+
+  // "I've paid": save the claim first, then try to email the admin.
+  // The claim is what the admin sees on /admin either way; the page
+  // only says an email was sent when EmailJS actually accepted it.
+  async function claimPaid(a: Appointment) {
+    if (!user) return;
+    setClaimBusy(a.id);
+    setError('');
+    try {
+      await appointmentsRepo.claimPayment(a.id);
+      try {
+        await auditRepo.append({
+          actorId: user.uid,
+          action: 'payment.CLAIMED',
+          targetType: 'appointment',
+          targetId: a.id,
+          reason: 'Client tapped "I\'ve paid" after bank transfer',
+        });
+      } catch {
+        // Best effort: audit-log creation is admin-only until the
+        // scoped rules addition is published. Never block the claim.
+      }
+      const chosen =
+        PAYMENT_ACCOUNTS[
+          payChoice[a.id] ?? defaultPaymentChoice(a.priceSnapshot)
+        ];
+      const { sent } = await sendPaymentClaimEmail({
+        clientName: user.displayName,
+        therapistName:
+          providers[a.providerId]?.professionalName || 'Therapist',
+        sessionDateTime: new Date(a.startAt).toLocaleString(),
+        amount: formatPrice(a.priceSnapshot),
+        account: `${chosen.label} account (${chosen.bank} ${chosen.accountNumber})`,
+        sessionType: sessionTypeLabel(a),
+      });
+      setClaimNote((n) => ({
+        ...n,
+        [a.id]: sent
+          ? 'Thank you — we have emailed the admin to check the bank and confirm your payment.'
+          : 'Thank you — your payment claim is saved. The admin will check the bank and confirm your payment.',
+      }));
+      await load();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Could not save your payment claim. Please try again.'
+      );
+    } finally {
+      setClaimBusy(null);
     }
   }
 
@@ -335,6 +434,50 @@ export function PatientPage() {
                   <span className="therapist-price">
                     {formatPrice(providers[s.providerId]?.price)}
                   </span>
+                  <div
+                    className="session-type-choice"
+                    role="radiogroup"
+                    aria-label="How would you like to meet?"
+                  >
+                    <span className="session-type-label">Meet:</span>
+                    <label
+                      className={
+                        (slotType[s.id] ?? 'VIDEO') === 'VIDEO'
+                          ? 'type-option type-option-on'
+                          : 'type-option'
+                      }
+                    >
+                      <input
+                        type="radio"
+                        name={`session-type-${s.id}`}
+                        checked={(slotType[s.id] ?? 'VIDEO') === 'VIDEO'}
+                        onChange={() =>
+                          setSlotType((t) => ({ ...t, [s.id]: 'VIDEO' }))
+                        }
+                      />
+                      Video
+                    </label>
+                    <label
+                      className={
+                        slotType[s.id] === 'FACE_TO_FACE'
+                          ? 'type-option type-option-on'
+                          : 'type-option'
+                      }
+                    >
+                      <input
+                        type="radio"
+                        name={`session-type-${s.id}`}
+                        checked={slotType[s.id] === 'FACE_TO_FACE'}
+                        onChange={() =>
+                          setSlotType((t) => ({
+                            ...t,
+                            [s.id]: 'FACE_TO_FACE',
+                          }))
+                        }
+                      />
+                      Face to face
+                    </label>
+                  </div>
                   <Button
                     size="sm"
                     disabled={booking === s.id}
@@ -358,27 +501,179 @@ export function PatientPage() {
                     <strong>{providers[a.providerId]?.professionalName || 'Therapist'}</strong>
                     <br />
                     {new Date(a.startAt).toLocaleString()}{' '}
-                    <span className={statusPill(a.status)}>{a.status}</span>
+                    <span className={statusPill(a.status)}>{a.status}</span>{' '}
+                    <span className="pill pill-teal">{sessionTypeLabel(a)}</span>
                     <br />
                     <span className="muted">Price: {formatPrice(a.priceSnapshot)}</span>
                   </p>
-                  {a.status === 'CONFIRMED' && (
-                    <p>
-                      <a
-                        href={jitsiUrl(a.id)}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="btn btn-primary"
-                      >
-                        Join video call
-                      </a>
-                    </p>
-                  )}
+                  {a.status === 'CONFIRMED' &&
+                    a.sessionType !== 'FACE_TO_FACE' && (
+                      <p>
+                        <a
+                          href={jitsiUrl(a.id)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="btn btn-primary"
+                        >
+                          Join video call
+                        </a>
+                      </p>
+                    )}
+                  {a.status === 'CONFIRMED' &&
+                    a.sessionType === 'FACE_TO_FACE' && (
+                      <p className="face-to-face-note">
+                        Face to face session. Call to arrange where to
+                        meet:{' '}
+                        <a
+                          href={`tel:${FACE_TO_FACE_PHONE.replace(/\s/g, '')}`}
+                        >
+                          {FACE_TO_FACE_PHONE}
+                        </a>
+                      </p>
+                    )}
                   {a.status === 'REQUESTED' && (
                     <Button size="sm" variant="danger" onClick={() => void cancel(a)}>
                       Cancel request
                     </Button>
                   )}
+                  {a.status === 'CONFIRMED' &&
+                    !(a.priceSnapshot && a.priceSnapshot.amount === 0) && (
+                      <div className="payment-box">
+                        <h3>Payment</h3>
+                        <p>
+                          Please pay{' '}
+                          <strong>{formatPrice(a.priceSnapshot)}</strong>{' '}
+                          after your session, by bank transfer. Choose
+                          the account:
+                        </p>
+                        {(() => {
+                          const choice =
+                            payChoice[a.id] ??
+                            defaultPaymentChoice(a.priceSnapshot);
+                          const acct = PAYMENT_ACCOUNTS[choice];
+                          return (
+                            <>
+                              <div
+                                className="session-type-choice payment-choice"
+                                role="radiogroup"
+                                aria-label="Which account will you pay into?"
+                              >
+                                {(
+                                  Object.keys(
+                                    PAYMENT_ACCOUNTS
+                                  ) as PaymentAccountChoice[]
+                                ).map((key) => (
+                                  <label
+                                    key={key}
+                                    className={
+                                      choice === key
+                                        ? 'type-option type-option-on'
+                                        : 'type-option'
+                                    }
+                                  >
+                                    <input
+                                      type="radio"
+                                      name={`pay-account-${a.id}`}
+                                      checked={choice === key}
+                                      onChange={() =>
+                                        setPayChoice((c) => ({
+                                          ...c,
+                                          [a.id]: key,
+                                        }))
+                                      }
+                                    />
+                                    {PAYMENT_ACCOUNTS[key].label}
+                                  </label>
+                                ))}
+                              </div>
+                              <dl className="detail-list payment-details">
+                                <dt>Bank</dt>
+                                <dd>{acct.bank}</dd>
+                                <dt>Account name</dt>
+                                <dd>{acct.accountName}</dd>
+                                <dt>Account number</dt>
+                                <dd className="account-number-row">
+                                  <span className="account-number">
+                                    {acct.accountNumber}
+                                  </span>
+                                  <Button
+                                    size="sm"
+                                    variant="soft"
+                                    onClick={() =>
+                                      void copyAccountNumber(
+                                        a.id,
+                                        acct.accountNumber
+                                      )
+                                    }
+                                  >
+                                    {copiedFor === a.id
+                                      ? 'Copied ✓'
+                                      : 'Copy'}
+                                  </Button>
+                                </dd>
+                              </dl>
+                              {acct.qrImage && (
+                                <>
+                                  <img
+                                    className="payment-qr"
+                                    src={acct.qrImage}
+                                    alt="Bank of Abyssinia payment QR code"
+                                    width={180}
+                                    height={180}
+                                  />
+                                  <p className="muted">
+                                    Or scan this QR code with your
+                                    banking app to pay.
+                                  </p>
+                                </>
+                              )}
+                            </>
+                          );
+                        })()}
+                        {a.paymentStatus === 'PAID' ? (
+                          <p>
+                            <span className="pill pill-green">
+                              Paid — thank you
+                            </span>
+                          </p>
+                        ) : a.paymentClaimed ? (
+                          <p>
+                            <span className="pill pill-amber">
+                              Payment claimed — awaiting confirmation
+                            </span>
+                            {a.paymentClaimedAt && (
+                              <span className="muted">
+                                {' '}
+                                You told us on{' '}
+                                {new Date(
+                                  a.paymentClaimedAt
+                                ).toLocaleString()}
+                                . We will confirm after checking the
+                                bank.
+                              </span>
+                            )}
+                          </p>
+                        ) : (
+                          <p>
+                            <Button
+                              size="sm"
+                              disabled={claimBusy === a.id}
+                              onClick={() => void claimPaid(a)}
+                            >
+                              {claimBusy === a.id
+                                ? 'Saving…'
+                                : "I've paid"}
+                            </Button>{' '}
+                            <span className="muted">
+                              Tap this after you have made the transfer.
+                            </span>
+                          </p>
+                        )}
+                        {claimNote[a.id] && (
+                          <p className="success">{claimNote[a.id]}</p>
+                        )}
+                      </div>
+                    )}
                 </div>
               ))
             )}

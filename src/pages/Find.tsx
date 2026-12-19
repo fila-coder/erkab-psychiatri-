@@ -50,7 +50,7 @@ export function FindPage() {
         <p className="eyebrow">Find a therapist</p>
         <h1>Approved therapists</h1>
         <p className="lede">
-          Only therapists approved by an Erkab admin appear here. Each
+          Only therapists approved by a Menged admin appear here. Each
           one&apos;s identity, licence and qualifications have been checked.
         </p>
       </div>
@@ -124,7 +124,7 @@ export function FindPage() {
                   </span>
                 </div>
               </div>
-              <p>{p.bio || 'Therapist at Erkab.'}</p>
+              <p>{p.bio || 'Therapist at Menged.'}</p>
               <p>
                 {p.specialties.map((s) => (
                   <span key={s} className="tag">

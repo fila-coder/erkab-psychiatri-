@@ -12,24 +12,17 @@ export function HomePage() {
   return (
     <main className="page home-first-light">
       <section className="hero-dawn hero-board">
-        <img src="/hero.jpg" alt="A woman meditating at sunrise" />
+        <img src="/hero.jpg" alt="A forest path in soft morning light" />
         <div className="hero-dawn-overlay">
           <div className="container container--wide hero-dawn-inner">
             <p className="eyebrow hero-eyebrow-board">
-              <span lang="am">እርካብ</span> — calm, before anything else
+              Counseling &amp; wellbeing
             </p>
             <h1>
-              Your mind,
+              Every journey
               <br />
-              at <em>first light.</em>
+              <em>deserves support.</em>
             </h1>
-            <blockquote className="hero-quote">
-              <p>
-                “Almost everything will work again if you unplug it for a
-                few minutes. Including you.”
-              </p>
-              <cite>— Anne Lamott</cite>
-            </blockquote>
             <div className="hero-actions">
               <Link to="/find" className="btn btn-gold btn-lg">
                 Find your therapist
@@ -161,7 +154,7 @@ export function HomePage() {
         </p>
 
         <p className="disclaimer">
-          <strong>Erkab is not an emergency service.</strong> If you are
+          <strong>Menged is not an emergency service.</strong> If you are
           in immediate danger, call your local emergency services first.
           See the <Link to="/emergency">emergency page</Link>.
         </p>

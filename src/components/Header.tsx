@@ -29,16 +29,11 @@ export function Header() {
         <Link to="/" className={`brand${onHome ? ' brand--hero' : ''}`}>
           {!onHome && (
             <span className="brand-mark" aria-hidden="true">
-              E
+              M
             </span>
           )}
           <span className="brand-text">
-            <span className="brand-name">
-              {onHome ? 'Erkab' : 'Erkab Therapy'}
-            </span>
-            <span className="brand-am" lang="am">
-              {onHome ? 'እርካብ' : 'እርካብ ቴራፒ'}
-            </span>
+            <span className="brand-name">Menged</span>
           </span>
         </Link>
         {onHome ? (

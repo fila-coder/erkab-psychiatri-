@@ -16,7 +16,7 @@ export function FaqPage() {
 
       <h2>How do I know a therapist is verified?</h2>
       <p>
-        Therapists only appear for public booking after an Erkab admin
+        Therapists only appear for public booking after a Menged admin
         approves them. Approval follows checks of identity, licence,
         qualification and interview — the Trust Passport. Unapproved
         therapists are never listed.
@@ -44,16 +44,16 @@ export function FaqPage() {
         the therapist you book. See the privacy notice for details.
       </p>
 
-      <h2>Is Erkab an emergency service?</h2>
+      <h2>Is Menged an emergency service?</h2>
       <p>
-        No. Erkab is not an emergency service. If you are in immediate
+        No. Menged is not an emergency service. If you are in immediate
         danger, call your local emergency services first — see the
         emergency page.
       </p>
 
       <h2>I am a therapist. How do I join?</h2>
       <p>
-        Therapists join by invitation. An Erkab admin sets up your
+        Therapists join by invitation. A Menged admin sets up your
         account and gives you your sign-in details. After you sign in,
         complete your application in the provider portal — an admin
         reviews it before you can be listed for public booking. To ask

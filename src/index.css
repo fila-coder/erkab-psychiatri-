@@ -1,4 +1,4 @@
-/* Erkab Therapy — calm, trustworthy, professional.
+/* Menged — calm, trustworthy, professional.
    Deep teal + dark navy on a warm off-white ground. Mobile-first. */
 
 :root {
@@ -1220,7 +1220,7 @@ table.data tr:last-child td {
   background-size: 48px 18px;
 }
 
-/* ---------- "Verified by Erkab" seal ---------- */
+/* ---------- "Verified by Menged" seal ---------- */
 
 .seal {
   display: inline-flex;
@@ -1859,9 +1859,9 @@ main.page.home-first-light {
   padding: 120px 0 64px;
   background: linear-gradient(
     180deg,
-    rgba(16, 24, 32, 0.35) 0%,
-    rgba(16, 24, 32, 0.05) 40%,
-    rgba(16, 24, 32, 0.55) 75%,
+    rgba(16, 24, 32, 0) 0%,
+    rgba(16, 24, 32, 0.18) 35%,
+    rgba(16, 24, 32, 0.55) 70%,
     rgba(16, 24, 32, 0.82) 100%
   );
   color: #fff;
@@ -1948,13 +1948,23 @@ main.page.home-first-light {
   top: 0;
   left: 0;
   right: 0;
-  background: transparent;
+  background: linear-gradient(
+    180deg,
+    rgba(10, 18, 16, 0.45) 0%,
+    rgba(10, 18, 16, 0.18) 60%,
+    rgba(10, 18, 16, 0) 100%
+  );
   box-shadow: none;
   z-index: 20;
 }
 
 .site-header--over-hero .nav a {
   color: rgba(255, 255, 255, 0.94);
+  text-shadow: 0 1px 8px rgba(10, 18, 16, 0.65);
+}
+
+.site-header--over-hero .brand-name {
+  text-shadow: 0 1px 8px rgba(10, 18, 16, 0.65);
 }
 
 .site-header--over-hero .nav a:hover {
@@ -1963,6 +1973,7 @@ main.page.home-first-light {
 
 .site-header--over-hero .link-button {
   color: rgba(255, 255, 255, 0.94);
+  text-shadow: 0 1px 8px rgba(10, 18, 16, 0.65);
 }
 
 .site-header--over-hero .link-button:hover {
@@ -2380,4 +2391,105 @@ main.page.home-first-light {
   .pillar {
     padding: 28px 22px;
   }
+}
+
+/* ---------- Session type choice + payment (V21) ---------- */
+
+.session-type-choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.session-type-label {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.type-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 14px;
+  background: #fff;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: var(--ink);
+}
+
+.type-option input {
+  accent-color: var(--teal-dark);
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+
+.type-option-on {
+  border-color: var(--teal-dark);
+  background: var(--teal-soft);
+  color: var(--teal-deep);
+}
+
+.face-to-face-note {
+  background: var(--gold-soft);
+  border: 1px solid var(--gold-light);
+  border-radius: 12px;
+  padding: 12px 16px;
+  color: var(--ink);
+}
+
+.face-to-face-note a {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.payment-box {
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+
+.payment-box h3 {
+  margin: 0 0 8px;
+  color: var(--teal-deep);
+}
+
+.payment-choice {
+  margin: 10px 0 14px;
+}
+
+.payment-details {
+  margin-bottom: 14px;
+}
+
+.account-number-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.account-number {
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--navy);
+}
+
+.payment-qr {
+  width: 180px;
+  height: 180px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  padding: 8px;
+}
+
+.claimed-line {
+  margin: 0 0 8px;
 }

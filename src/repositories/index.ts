@@ -259,10 +259,28 @@ export const appointmentsRepo = {
       updatedAt: nowIso(),
     });
   },
-  // Admin-only: mark a booking paid after verifying the payment,
-  // whether it arrived through Chapa or outside the platform. The
-  // rules allow an admin to update appointments without a status
-  // constraint, so no rules change is needed for this.
+  // Client-only: "I've paid". Records the client's claim that they
+  // transferred the session amount after the session. This does
+  // NOT mark the session paid — an admin checks the bank and
+  // confirms with confirmPayment above. Needs the scoped rules
+  // addition in RULES-CHANGE-PAYMENT-CLAIM.md (current rules allow
+  // a patient update only to CANCELLED).
+  async claimPayment(id: string): Promise<void> {
+    const existing = await restGet<Appointment>(`appointments/${id}`);
+    if (!existing) throw new Error('Appointment not found.');
+    const { id: _id, ...rest } = existing;
+    void _id;
+    await restSet(`appointments/${id}`, {
+      ...rest,
+      paymentClaimed: true,
+      paymentClaimedAt: nowIso(),
+      updatedAt: nowIso(),
+    });
+  },
+  // Admin-only: mark a booking paid after verifying the payment
+  // arrived in the bank account. The rules allow an admin to
+  // update appointments without a status constraint, so no rules
+  // change is needed for this.
   async confirmPayment(
     id: string,
     method: 'CHAPA' | 'EXTERNAL',

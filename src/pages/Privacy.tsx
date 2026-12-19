@@ -10,7 +10,7 @@ export function PrivacyPage() {
         </strong>
       </p>
       <p>
-        This page will hold the final privacy notice for Erkab Therapy
+        This page will hold the final privacy notice for Menged
         once it has been reviewed by legal counsel. Until then, the
         points below describe how your information is intended to be
         handled.

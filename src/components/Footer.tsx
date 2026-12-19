@@ -7,10 +7,8 @@ export function Footer() {
       <div className="container container--wide footer-inner">
         <div className="footer-brand">
           <strong>
-            Erkab Therapy{' '}
-            <span className="footer-am" lang="am">
-              እርካብ ቴራፒ
-            </span>
+            Menged{' '}
+            <span className="footer-am">Counseling &amp; wellbeing</span>
           </strong>
         </div>
         <nav className="footer-nav" aria-label="Footer">

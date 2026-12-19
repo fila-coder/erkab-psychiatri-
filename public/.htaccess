@@ -1,0 +1,12 @@
+# Erkab Therapy — SPA fallback for static hosting (Yegara).
+# Real files (JS, CSS, images) are served as-is; every other
+# address (e.g. /find, /patient, /admin) serves index.html so
+# React Router can show the right page on refresh/deep link.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+  RewriteRule ^index\.html$ - [L]
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule . /index.html [L]
+</IfModule>

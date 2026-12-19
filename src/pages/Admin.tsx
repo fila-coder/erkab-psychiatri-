@@ -17,6 +17,7 @@ import type {
   PatientProfile,
   PsychiatristProfile,
 } from '../lib/types';
+import { sessionTypeLabel } from '../lib/types';
 import { Button } from '../components/Button';
 
 function statusPill(status: string): string {
@@ -356,29 +357,47 @@ export function AdminPage() {
       );
     }
     return (
-      <div className="row">
-        <span className="muted">No payment</span>
-        <select
-          aria-label="Payment method"
-          className="inline-select"
-          value={payMethod[a.id] ?? 'CHAPA'}
-          onChange={(e) =>
-            setPayMethod((m) => ({
-              ...m,
-              [a.id]: e.target.value as 'CHAPA' | 'EXTERNAL',
-            }))
-          }
-        >
-          <option value="CHAPA">Chapa</option>
-          <option value="EXTERNAL">Outside platform</option>
-        </select>
-        <Button
-          size="sm"
-          disabled={confirmBusy === a.id}
-          onClick={() => void confirmPayment(a)}
-        >
-          {confirmBusy === a.id ? 'Confirming…' : 'Confirm payment'}
-        </Button>
+      <div>
+        {a.paymentClaimed ? (
+          <p className="claimed-line">
+            <span className="pill pill-amber">
+              Payment claimed — awaiting confirmation
+            </span>
+            {a.paymentClaimedAt && (
+              <span className="muted">
+                {' '}
+                {new Date(a.paymentClaimedAt).toLocaleString()}
+              </span>
+            )}
+          </p>
+        ) : (
+          <p className="claimed-line">
+            <span className="muted">No payment</span>
+          </p>
+        )}
+        <div className="row">
+          <select
+            aria-label="Payment method"
+            className="inline-select"
+            value={payMethod[a.id] ?? 'CHAPA'}
+            onChange={(e) =>
+              setPayMethod((m) => ({
+                ...m,
+                [a.id]: e.target.value as 'CHAPA' | 'EXTERNAL',
+              }))
+            }
+          >
+            <option value="CHAPA">Chapa</option>
+            <option value="EXTERNAL">Outside platform</option>
+          </select>
+          <Button
+            size="sm"
+            disabled={confirmBusy === a.id}
+            onClick={() => void confirmPayment(a)}
+          >
+            {confirmBusy === a.id ? 'Confirming…' : 'Confirm payment'}
+          </Button>
+        </div>
       </div>
     );
   }
@@ -502,6 +521,7 @@ export function AdminPage() {
                       <th>When</th>
                       <th>Client</th>
                       <th>Therapist</th>
+                      <th>Type</th>
                       <th>Price</th>
                       <th>Status</th>
                       <th>Payment</th>
@@ -513,6 +533,11 @@ export function AdminPage() {
                         <td>{new Date(a.startAt).toLocaleString()}</td>
                         <td>{userName(a.patientId)}</td>
                         <td>{userName(a.providerId)}</td>
+                        <td>
+                          <span className="pill pill-teal">
+                            {sessionTypeLabel(a)}
+                          </span>
+                        </td>
                         <td>{priceLabel(a)}</td>
                         <td>
                           <span className={statusPill(a.status)}>
@@ -812,6 +837,7 @@ export function AdminPage() {
                                 ? 'Therapist'
                                 : 'Client'}
                             </th>
+                            <th>Type</th>
                             <th>Status</th>
                             <th>Payment</th>
                           </tr>
@@ -832,6 +858,11 @@ export function AdminPage() {
                                 </td>
                                 <td>
                                   {other?.displayName ?? 'Unknown user'}
+                                </td>
+                                <td>
+                                  <span className="pill pill-teal">
+                                    {sessionTypeLabel(a)}
+                                  </span>
                                 </td>
                                 <td>
                                   <span className={statusPill(a.status)}>

@@ -10,14 +10,14 @@ export function TermsPage() {
         </strong>
       </p>
       <p>
-        This page will hold the final terms of service for Erkab
-        Therapy once they have been reviewed by legal counsel. Until
+        This page will hold the final terms of service for Menged
+        once they have been reviewed by legal counsel. Until
         then, the points below describe how the service is intended to
         work.
       </p>
       <h2>What the service is</h2>
       <p>
-        Erkab Therapy is a platform for booking scheduled video
+        Menged is a platform for booking scheduled video
         consultations with verified therapists. It is not an emergency
         service.
       </p>

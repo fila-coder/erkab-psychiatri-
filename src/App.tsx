@@ -67,17 +67,17 @@ function AccountRedirect() {
 }
 
 const PAGE_TITLES: Record<string, string> = {
-  '/': 'Erkab Therapy — Verified Therapists, Video Consultations',
-  '/find': 'Find a therapist | Erkab Therapy',
-  '/about': 'About | Erkab Therapy',
-  '/faq': 'Questions | Erkab Therapy',
-  '/terms': 'Terms of service | Erkab Therapy',
-  '/privacy': 'Privacy notice | Erkab Therapy',
-  '/cancellation-policy': 'Cancellation policy | Erkab Therapy',
-  '/emergency': 'Emergency help | Erkab Therapy',
-  '/contact': 'Contact | Erkab Therapy',
-  '/auth/sign-in': 'Sign in | Erkab Therapy',
-  '/auth/sign-up': 'Create account | Erkab Therapy',
+  '/': 'Menged — Verified Therapists, Video Consultations',
+  '/find': 'Find a therapist | Menged',
+  '/about': 'About | Menged',
+  '/faq': 'Questions | Menged',
+  '/terms': 'Terms of service | Menged',
+  '/privacy': 'Privacy notice | Menged',
+  '/cancellation-policy': 'Cancellation policy | Menged',
+  '/emergency': 'Emergency help | Menged',
+  '/contact': 'Contact | Menged',
+  '/auth/sign-in': 'Sign in | Menged',
+  '/auth/sign-up': 'Create account | Menged',
 };
 
 // Each route gets its own browser-tab title, so search results and
@@ -87,7 +87,7 @@ function usePageTitle() {
   useEffect(() => {
     document.title =
       PAGE_TITLES[pathname] ||
-      'Erkab Therapy — Verified Therapists, Video Consultations';
+      'Menged — Verified Therapists, Video Consultations';
   }, [pathname]);
 }
 
