@@ -1,0 +1,45 @@
+# Menged
+
+> Menged — Counseling & wellbeing. "Every journey deserves support."
+
+Menged connects clients with verified therapists for scheduled counseling sessions. Clients can choose a video consultation or a face-to-face session when booking. Sessions are offered in Amharic and English, depending on the therapist.
+
+## How Menged works
+
+- Create a client account and complete a confidential intake.
+- Find an approved therapist and request one of their open time slots.
+- Choose Video or Face to face for the session.
+- The therapist confirms or cancels the request.
+- For a confirmed video session, the appointment shows a private video-call link. No software needs to be installed.
+- For a confirmed face-to-face session, the meeting place is arranged by phone.
+- Therapists appear for public booking only after a Menged admin approves them. Approval follows identity, licence, qualification, and interview checks.
+- Therapists join by invitation; there is no public therapist sign-up.
+
+## Payment
+
+- Payment is made after the session by Bank of Abyssinia bank transfer, in Birr or US dollars.
+- After paying, the client taps "I've paid" in the app.
+- An admin checks the bank transfer and confirms the payment. The website does not detect bank transfers automatically.
+
+## Important limits
+
+- Menged is not an emergency service and does not replace emergency care.
+- If you are in immediate danger, call your local emergency services first.
+- No verified Ethiopia crisis line is provided on this site.
+
+## Key pages
+
+- Home: https://erkab-psychiatri.vercel.app/
+- Find a therapist: https://erkab-psychiatri.vercel.app/find
+- About Menged: https://erkab-psychiatri.vercel.app/about
+- Frequently asked questions: https://erkab-psychiatri.vercel.app/faq
+- Contact: https://erkab-psychiatri.vercel.app/contact
+- Emergency information: https://erkab-psychiatri.vercel.app/emergency
+- Terms: https://erkab-psychiatri.vercel.app/terms
+- Privacy: https://erkab-psychiatri.vercel.app/privacy
+- Cancellation policy: https://erkab-psychiatri.vercel.app/cancellation-policy
+
+## Contact
+
+- Email: filimongselassie@gmail.com
+- Phone: +251 936 573 692
