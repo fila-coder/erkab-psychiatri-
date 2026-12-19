@@ -96,6 +96,23 @@ export const EMAILJS_TEMPLATE_ID = 'template_spoq12k';
 // Where the "I've paid" notification email goes (the admin).
 export const PAYMENT_NOTIFICATION_EMAIL = 'filimongselassie@gmail.com';
 
+// --- Booking notifications (V28) ---
+// Second/final free EmailJS template: ONE generic template for
+// booking request / confirmed / cancelled emails. Create it in
+// the EmailJS dashboard following NOTIFICATIONS-SETUP.md, then
+// paste its template ID here. While this is still the
+// placeholder, notifications silently skip and never block
+// booking, confirming, or cancelling.
+export const NOTIFY_TEMPLATE_ID = 'template_jdwzyxx';
+
+export function isNotifyConfigured(): boolean {
+  return [
+    EMAILJS_PUBLIC_KEY,
+    EMAILJS_SERVICE_ID,
+    NOTIFY_TEMPLATE_ID,
+  ].every((v) => v && !v.startsWith('REPLACE_WITH_'));
+}
+
 export function isEmailJsConfigured(): boolean {
   return [
     EMAILJS_PUBLIC_KEY,

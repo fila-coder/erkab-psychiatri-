@@ -69,9 +69,9 @@ export function ContactPage() {
       <p className="eyebrow">Contact</p>
       <h1>Contact us</h1>
       <p>
-        Email: filimongselassie@gmail.com
+        Email: <a href="mailto:mihretwondu@gmail.com">mihretwondu@gmail.com</a>
         <br />
-        Phone: +251 936 573 692
+        Phone: <a href="tel:+251912126610">+251 91 212 6610</a>
       </p>
 
       <div className="card">

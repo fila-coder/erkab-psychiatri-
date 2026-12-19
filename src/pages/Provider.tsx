@@ -14,6 +14,7 @@ import type {
 } from '../lib/types';
 import { JURISDICTIONS, LANGUAGES, sessionTypeLabel } from '../lib/types';
 import { Button } from '../components/Button';
+import { notifyCancelled, notifyConfirmed } from '../lib/notifications';
 
 function initials(name: string): string {
   return name
@@ -172,6 +173,10 @@ export function ProviderPage() {
       await availabilityRepo.publish({
         id,
         providerId: user.uid,
+        // Contact snapshot so a booking client can email the
+        // "new request" alert (slots are signed-in-read only).
+        providerEmail: user.email,
+        providerName: professionalName.trim() || user.displayName,
         startAt: start.toISOString(),
         endAt: end.toISOString(),
         status: 'open',
@@ -208,6 +213,15 @@ export function ProviderPage() {
         // booked by another appointment.
         await availabilityRepo.release(a.availabilitySlotId, a.id);
       }
+      // Best-effort alert to the client, once per action, only
+      // after the status write succeeded.
+      const withTherapist = {
+        ...a,
+        therapistName:
+          a.therapistName || professionalName.trim() || user?.displayName,
+      };
+      if (status === 'CONFIRMED') notifyConfirmed(withTherapist);
+      else notifyCancelled(withTherapist, 'therapist');
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not update the appointment.');

@@ -30,6 +30,7 @@ import {
 } from '../lib/paymentConfig';
 import type { PaymentAccountChoice } from '../lib/paymentConfig';
 import { sendPaymentClaimEmail } from '../lib/emailjs';
+import { notifyBookingRequest, notifyCancelled } from '../lib/notifications';
 import { Button } from '../components/Button';
 
 function initials(name: string): string {
@@ -204,6 +205,10 @@ export function PatientPage() {
         // Snapshot who booked + intake context for the therapist
         // (see types.ts). Only intake-form fields are copied.
         clientName: user.displayName,
+        // Contact snapshot for notifications (see types.ts).
+        clientEmail: user.email,
+        therapistEmail: slot.providerEmail,
+        therapistName: provider?.professionalName || slot.providerName,
         intakeSnapshot: profile?.intake
           ? {
               jurisdiction: profile.jurisdiction,
@@ -216,6 +221,16 @@ export function PatientPage() {
         updatedAt: new Date().toISOString(),
       });
       await availabilityRepo.setStatus(slot.id, 'booked', appointmentId);
+      // Best-effort alert to the therapist, once, only after both
+      // booking writes succeeded. Never blocks the booking.
+      notifyBookingRequest({
+        startAt: slot.startAt,
+        sessionType: slotType[slot.id] ?? 'VIDEO',
+        clientName: user.displayName,
+        therapistName:
+          provider?.professionalName || slot.providerName || 'there',
+        therapistEmail: slot.providerEmail,
+      });
       await load();
     } catch (err) {
       // Booking is two writes: if marking the slot failed, undo the
@@ -256,6 +271,11 @@ export function PatientPage() {
         // booked by another appointment.
         await availabilityRepo.release(appt.availabilitySlotId, appt.id);
       }
+      // Best-effort alert to the therapist, once per cancel.
+      notifyCancelled(
+        { ...appt, clientName: appt.clientName || user?.displayName },
+        'client'
+      );
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not cancel the appointment.');

@@ -36,7 +36,7 @@ export function PrivacyPage() {
       <h2>Your choices</h2>
       <p>
         You can sign out at any time. To ask for your account data to be
-        removed, contact filimongselassie@gmail.com.
+        removed, contact <a href="mailto:mihretwondu@gmail.com">mihretwondu@gmail.com</a>.
       </p>
     </main>
   );

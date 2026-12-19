@@ -153,10 +153,10 @@ export function HomePage() {
 
         <p className="muted contact-line">
           Questions? Contact us at{' '}
-          <a href="mailto:filimongselassie@gmail.com">
-            filimongselassie@gmail.com
+          <a href="mailto:mihretwondu@gmail.com">
+            mihretwondu@gmail.com
           </a>{' '}
-          or +251 936 573 692.
+          or <a href="tel:+251912126610">+251 91 212 6610</a>.
         </p>
 
         <p className="disclaimer">

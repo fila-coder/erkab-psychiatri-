@@ -51,6 +51,13 @@ export interface PsychiatristProfile {
 export interface AvailabilitySlot {
   id: string;
   providerId: string;
+  // Therapist contact snapshotted when the slot is published, so a
+  // booking client can email the therapist a "new request"
+  // notification. Slots are readable only by signed-in users;
+  // the therapist's users doc stays own/admin-only. Older slots
+  // have no email and their bookings send no therapist alert.
+  providerEmail?: string;
+  providerName?: string;
   startAt: string;
   endAt: string;
   status: 'open' | 'booked';
@@ -79,6 +86,14 @@ export interface Appointment {
   // completed. Older appointments have no snapshot and the
   // therapist portal shows a graceful fallback for them.
   clientName?: string;
+  // Contact emails snapshotted at booking for notifications
+  // (request/confirmed/cancelled). clientEmail is the client's
+  // verified account email; therapistEmail comes from the slot
+  // (see AvailabilitySlot), therapistName from the public
+  // profile. Older appointments have none and send no email.
+  clientEmail?: string;
+  therapistEmail?: string;
+  therapistName?: string;
   intakeSnapshot?: {
     jurisdiction: string;
     reasons: string[];
