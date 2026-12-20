@@ -29,15 +29,15 @@ Menged connects clients with verified therapists for scheduled counseling sessio
 
 ## Key pages
 
-- Home: https://erkab-psychiatri.vercel.app/
-- Find a therapist: https://erkab-psychiatri.vercel.app/find
-- About Menged: https://erkab-psychiatri.vercel.app/about
-- Frequently asked questions: https://erkab-psychiatri.vercel.app/faq
-- Contact: https://erkab-psychiatri.vercel.app/contact
-- Emergency information: https://erkab-psychiatri.vercel.app/emergency
-- Terms: https://erkab-psychiatri.vercel.app/terms
-- Privacy: https://erkab-psychiatri.vercel.app/privacy
-- Cancellation policy: https://erkab-psychiatri.vercel.app/cancellation-policy
+- Home: https://menged.pro.et/
+- Find a therapist: https://menged.pro.et/find
+- About Menged: https://menged.pro.et/about
+- Frequently asked questions: https://menged.pro.et/faq
+- Contact: https://menged.pro.et/contact
+- Emergency information: https://menged.pro.et/emergency
+- Terms: https://menged.pro.et/terms
+- Privacy: https://menged.pro.et/privacy
+- Cancellation policy: https://menged.pro.et/cancellation-policy
 
 ## Contact
 

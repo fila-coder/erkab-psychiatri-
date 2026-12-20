@@ -84,7 +84,7 @@ const PAGE_TITLES: Record<string, string> = {
 // og:url, so search results and shared links name the page itself
 // instead of every page canonicalising to the homepage. The base
 // is the current live domain; swap it when menged.pro.et launches.
-const SITE_ORIGIN = 'https://erkab-psychiatri.vercel.app';
+const SITE_ORIGIN = 'https://menged.pro.et';
 
 function usePageTitle() {
   const { pathname } = useLocation();
